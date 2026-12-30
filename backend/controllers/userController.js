@@ -22,10 +22,11 @@ export const getProfile = async (req, res) => {
 // Update current user's profile (not role)
 export const updateProfile = async (req, res) => {
 	try {
-		const updates = { ...req.body };
-		delete updates.role; // Prevent role change
-		delete updates.status; // Prevent status change
-		delete updates.password; // Password change handled elsewhere
+		// Only these fields: role, status, email and password are not changed here
+		const updates = {};
+		for (const key of ["name", "phone", "dateOfBirth", "profileImage", "description"]) {
+			if (req.body?.[key] !== undefined) updates[key] = req.body[key];
+		}
 
 		// Sanitize legacy broken default image URL in incoming updates
 		if (typeof updates.profileImage === 'string' && updates.profileImage.includes('default-profile_qxqv2r.png')) {
@@ -44,6 +45,9 @@ export const updateProfile = async (req, res) => {
 		}
 		res.json({ success: true, user });
 	} catch (error) {
+		if (error.name === "ValidationError") {
+			return res.status(400).json({ success: false, message: Object.values(error.errors).map((e) => e.message).join(", ") });
+		}
 		res.status(500).json({ success: false, message: "Server error" });
 	}
 };

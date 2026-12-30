@@ -29,7 +29,7 @@ export const cacheMiddleware = ({ module, resource, ttl = 300, scope = 'public' 
     }
 
     // 3. Build Key
-    const key = generateCacheKey(module, resource, identifier, req.query);
+    const key = generateCacheKey(module, resource, identifier, { ...req.query, ...req.params });
     const lockKey = `lock:${key}`;
 
     try {

@@ -1,60 +1,35 @@
-import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
-import User from '../models/User.js';
-import dotenv from 'dotenv';
+/**
+ * Make an admin, or give an existing account the admin role and a new password.
+ *   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=... npm run create-admin
+ * Without ADMIN_PASSWORD, the script makes one and shows it once.
+ */
+import crypto from "crypto";
+import mongoose from "mongoose";
+import dotenv from "dotenv";
+import { fileURLToPath } from "url";
+import User from "../models/User.js";
 
-// Load environment variables from backend root
-import { fileURLToPath } from 'url';
-import path from 'path';
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.join(__dirname, '../.env') });
+dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
-const createAdmin = async () => {
-  try {
-    // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URL || 'mongodb://localhost:27017/eventifyx');
-    console.log('Connected to MongoDB');
+const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString("base64url");
 
-    // Admin user details
-    const adminData = {
-      name: 'Admin User',
-      email: 'admin@eventifyx.com',
-      password: 'admin123456', // You can change this
-      role: 'admin',
-      status: 'active'
-    };
+if (!email || !process.env.MONGODB_URL) {
+  console.error("Set ADMIN_EMAIL and MONGODB_URL first.");
+  process.exit(1);
+}
 
-    // Check if user already exists
-    const existingAdmin = await User.findOne({ email: adminData.email });
-
-    if (existingAdmin) {
-      console.log('Admin user already exists:', existingAdmin.email);
-      return;
-    }
-
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    adminData.password = await bcrypt.hash(adminData.password, salt);
-
-    // Create admin user
-    const admin = new User(adminData);
-    await admin.save();
-
-    console.log('✅ Admin user created successfully!');
-    console.log('📧 Email:', adminData.email);
-    console.log('🔑 Password: admin123456'); // Temporary password
-    console.log('👑 Role: admin');
-    console.log('\n⚠️  Please change the password after first login!');
-
-  } catch (error) {
-    console.error('❌ Error creating admin user:', error.message);
-  } finally {
-    // Close database connection
-    await mongoose.connection.close();
-    console.log('\nDatabase connection closed.');
-  }
-};
-
-// Run the script
-createAdmin();
+try {
+  await mongoose.connect(process.env.MONGODB_URL, { serverSelectionTimeoutMS: 8000 });
+  const user = (await User.findOne({ email })) || new User({ name: process.env.ADMIN_NAME || "Admin", email });
+  // The User model hashes the password when it is saved. Do not hash it here too.
+  user.set({ password, role: "admin", status: "active" });
+  await user.save();
+  console.log(`${email} is an admin now.`);
+  if (!process.env.ADMIN_PASSWORD) console.log(`Password: ${password}\nChange it after the first login.`);
+} catch (error) {
+  console.error("Could not make the admin:", error.message);
+  process.exitCode = 1;
+} finally {
+  await mongoose.disconnect();
+}

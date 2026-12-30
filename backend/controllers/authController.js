@@ -2,6 +2,7 @@ import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { canSendMail, sendMail } from "../utils/mail.js";
 
 
 
@@ -27,10 +28,10 @@ const generateRefreshToken = (user) => {
 export const register = async (req, res) => {
 	try {
 		const { name, email, password, phone } = req.body;
-		if (!name || !email || !password) {
+		if (![name, email, password].every((v) => typeof v === "string" && v)) {
 			return res.status(400).json({ success: false, message: "Name, email, and password are required" });
 		}
-		const userExists = await User.findOne({ email });
+		const userExists = await User.findOne({ email: email.trim().toLowerCase() });
 		if (userExists) {
 			return res.status(400).json({ success: false, message: "Email already registered" });
 		}
@@ -51,6 +52,12 @@ export const register = async (req, res) => {
 			refreshToken
 		});
 	} catch (error) {
+		if (error.name === "ValidationError") {
+			return res.status(400).json({ success: false, message: Object.values(error.errors).map((e) => e.message).join(", ") });
+		}
+		if (error.code === 11000) {
+			return res.status(400).json({ success: false, message: "Email already registered" });
+		}
 		console.error("Register error:", error);
 		res.status(500).json({ success: false, message: "Server error" });
 	}
@@ -62,10 +69,11 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
 	try {
 		const { email, password } = req.body;
-		if (!email || !password) {
+		// Text only: an object here could be read as a database query
+		if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
 			return res.status(400).json({ success: false, message: "Email and password are required" });
 		}
-		const user = await User.findOne({ email }).select("+password");
+		const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
 		if (!user) {
 			return res.status(401).json({ success: false, message: "Invalid credentials" });
 		}
@@ -146,14 +154,21 @@ export const forgotPassword = async (req, res) => {
 	try {
 		const { email } = req.body;
 		
-		if (!email) {
+		if (typeof email !== "string" || !email) {
 			return res.status(400).json({ 
 				success: false, 
 				message: "Email is required" 
 			});
 		}
+		// Say this before we look for the account, so the answer tells nothing about who has one
+		if (!canSendMail()) {
+			return res.status(503).json({
+				success: false,
+				message: "This server cannot send emails yet. Please write to us, and we help you with a new password."
+			});
+		}
 		
-		const user = await User.findOne({ email });
+		const user = await User.findOne({ email: email.trim().toLowerCase() });
 		
 		if (!user) {
 			// Don't reveal that user doesn't exist for security reasons
@@ -168,10 +183,16 @@ export const forgotPassword = async (req, res) => {
 		
 		await user.save({ validateBeforeSave: false });
 		
-		// In production, you would send this via email
+		const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
+		await sendMail({
+			to: user.email,
+			subject: "Your new password for EventifyX",
+			text: `Hello ${user.name},\n\nopen this link to make a new password. It works for 10 minutes.\n\n${clientUrl}/reset-password/${resetToken}\n\nIf you did not ask for this, you can delete this email.`,
+		});
+
 		res.json({
 			success: true,
-			message: "Password reset link sent to email"
+			message: "If an account with that email exists, we have sent a password reset link"
 		});
 		
 	} catch (error) {

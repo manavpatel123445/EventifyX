@@ -71,7 +71,7 @@ export const createEventRequest = async (req, res) => {
       });
     }
 
-    res.status(500).json({
+    res.status(/End time/.test(error.message) ? 400 : 500).json({
       success: false,
       message: error.message || "Failed to submit event request"
     });
@@ -349,11 +349,11 @@ export const getAllEvents = async (req, res) => {
       date, 
       status, 
       search,
-      page = 1, 
-      limit = 12,
       sortBy = "startDate",
       sortOrder = "asc"
     } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 12));
     
     const filter = { isPublic: true, isDeleted: false };
     
@@ -371,7 +371,7 @@ export const getAllEvents = async (req, res) => {
     
     // Add filters
     if (category) filter.category = category;
-    if (city) filter["venue.city"] = new RegExp(city, "i");
+    if (city) filter["venue.city"] = new RegExp(String(city).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     if (date) {
       const searchDate = new Date(date);
       const nextDay = new Date(searchDate);
@@ -390,9 +390,6 @@ export const getAllEvents = async (req, res) => {
     const sortField = validSortFields.includes(sortBy) ? sortBy : 'startDate';
     sortOptions[sortField] = sortOrder === "desc" ? -1 : 1;
 
-    console.log('Events filter:', filter);
-    console.log('Sort options:', sortOptions);
-
     const events = await Event.find(filter)
       .populate("eventManager", "name")
       .populate("category", "name")
@@ -402,8 +399,6 @@ export const getAllEvents = async (req, res) => {
 
     const total = await Event.countDocuments(filter);
     
-    console.log(`Found ${events.length} events out of ${total} total`);
-
     res.status(200).json({
       success: true,
       data: {
@@ -434,10 +429,11 @@ export const getEventById = async (req, res) => {
       ? { _id: identifier }
       : { slug: identifier };
 
-    const event = await Event.findOne(query)
-      .populate("eventManager", "name email phone profileImage")
+    // Everybody can read this page, so the email and phone of the host stay private
+    const event = await Event.findOne({ ...query, isDeleted: false })
+      .populate("eventManager", "name profileImage")
       .populate("category", "name description")
-      .populate("approvedBy", "name");
+      .select("-approvedBy -originalRequest");
 
     if (!event) {
       return res.status(404).json({
@@ -563,11 +559,23 @@ export const updateEvent = async (req, res) => {
       }
     });
 
-    const updatedEvent = await Event.findByIdAndUpdate(
-      eventId,
-      updates,
-      { new: true, runValidators: true }
-    ).populate([
+    // How many tickets are sold comes from the payments, never from the form
+    if (Array.isArray(updates.ticketPricing)) {
+      const soldOf = (type) => event.ticketPricing.find((t) => t.type === type)?.sold || 0;
+      const next = updates.ticketPricing.map((t) => ({ type: t.type, price: t.price, quantity: t.quantity, sold: soldOf(t.type) }));
+      const tooFew = next.find((t) => t.quantity < t.sold);
+      const lost = event.ticketPricing.find((t) => t.sold > 0 && !next.some((n) => n.type === t.type));
+      if (tooFew || lost) {
+        const { type, sold } = tooFew || lost;
+        return res.status(400).json({ success: false, message: `${sold} ${type.replace("_", " ")} tickets are sold already, so there must be at least ${sold}` });
+      }
+      updates.ticketPricing = next;
+    }
+
+    // save() also checks the start and end time; findByIdAndUpdate does not
+    event.set(updates);
+    await event.save();
+    const updatedEvent = await event.populate([
       { path: "eventManager", select: "name email" },
       { path: "category", select: "name" }
     ]);
@@ -583,7 +591,7 @@ export const updateEvent = async (req, res) => {
 
   } catch (error) {
     console.error("Update event error:", error);
-    res.status(500).json({
+    res.status(error.name === "ValidationError" || /End time/.test(error.message) ? 400 : 500).json({
       success: false,
       message: error.message || "Failed to update event"
     });

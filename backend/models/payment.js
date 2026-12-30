@@ -46,6 +46,9 @@ const paymentSchema = new mongoose.Schema(
       enum: ["pending", "reserved", "succeeded", "failed", "refunded", "cancelled", "expired"],
       default: "pending",
     },
+    reservedAt: Date,
+    completedAt: Date,
+    expiredAt: Date,
     receiptUrl: {
       type: String,
     },

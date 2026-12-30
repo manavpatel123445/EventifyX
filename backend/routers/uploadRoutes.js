@@ -16,7 +16,7 @@ const upload = multer({
   },
   fileFilter: (req, file, cb) => {
     // Accept images only
-    if (!file.mimetype.match(/(jpg|jpeg|png|gif)$/)) {
+    if (!file.mimetype.match(/^image\/(jpg|jpeg|png|gif|webp)$/)) {
       return cb(new Error('Only image files are allowed!'), false);
     }
     cb(null, true);

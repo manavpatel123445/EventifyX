@@ -4,13 +4,16 @@ import EventRequest from "../models/EventRequest.js";
 import { cacheService } from "../services/cache.service.js";
 import { CACHE_PREFIX } from "../constants/cache.constants.js";
 
+// The same name, no matter if letters are big or small
+const sameName = (name) => new RegExp(`^${String(name).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+
 // ➕ Create Category
 export const createCategory = async (req, res) => {
   try {
     const { name, description } = req.body;
     
     const existingCategory = await Category.findOne({ 
-      name: new RegExp(name, 'i') 
+      name: sameName(name) 
     });
     
     if (existingCategory) {
@@ -54,7 +57,7 @@ export const getCategories = async (req, res) => {
 // ✏️ Update Category
 export const updateCategory = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id || req.params.categoryId;
     const { name, description, status } = req.body;
 
     const category = await Category.findById(id);
@@ -62,7 +65,7 @@ export const updateCategory = async (req, res) => {
 
     if (name && name !== category.name) {
       const existingCategory = await Category.findOne({ 
-        name: new RegExp(name, 'i'),
+        name: sameName(name),
         _id: { $ne: id }
       });
       if (existingCategory) {
@@ -88,7 +91,7 @@ export const updateCategory = async (req, res) => {
 // 🗑️ Delete Category (Checks for dependencies)
 export const deleteCategory = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id || req.params.categoryId;
     
     // Check if category has events or requests
     const eventCount = await Event.countDocuments({ category: id });

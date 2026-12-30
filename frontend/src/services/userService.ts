@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import axiosInstance from "./axiosInstance";
 import type { UserRole } from "../types/user";
 
@@ -44,13 +43,8 @@ export const getProfile = async (): Promise<{ success: boolean; user: UserProfil
     throw new Error("No authentication token found");
   }
 
-  try {
-    const { data } = await API.get("/users/me");
-    return data;
-  } catch (error: any) {
-    console.error("Profile fetch error:", error);
-    throw new Error(error?.response?.data?.message || "Failed to fetch profile");
-  }
+  const { data } = await API.get("/users/me");
+  return data;
 };
 
 export const updateProfile = async (profileData: UpdateProfileData): Promise<{ success: boolean; user: UserProfile }> => {

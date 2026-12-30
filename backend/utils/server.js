@@ -47,11 +47,14 @@ const startServer = async () => {
     startEventScheduler();
   });
 
-  // Connect to database in the background
-  connectDB().catch(error => {
-    console.error("❌ MongoDB Connection Error during startup:", error.message);
-    console.warn("⚠️ The server is running but database-dependent features will fail.");
-  });
+  // Connect to the database in the background, and try again until it works
+  const connect = () =>
+    connectDB().catch((error) => {
+      console.error("❌ MongoDB Connection Error:", error.message);
+      console.warn("⚠️ Trying the database again in 15 seconds.");
+      setTimeout(connect, 15000);
+    });
+  connect();
   
   return server;
 };

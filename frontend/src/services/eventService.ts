@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axiosInstance from "./axiosInstance";
-import type { ReactNode } from "react";
 
 // Use the shared instance from axiosInstance.ts
 const eventAPI = axiosInstance;
@@ -24,73 +23,10 @@ export const uploadImage = async (file: File): Promise<string> => {
     return response.data.url || response.data.data?.url || response.data.secure_url;
   } catch (error) {
     console.error("Image upload error:", error);
-    throw new Error("Failed to upload image");
+    throw error;
   }
 };
 
-/**
- * Uploads a profile image to local storage and returns a data URL
- */
-export const uploadAvatar = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        const dataUrl = event.target.result as string;
-        const userId = localStorage.getItem('userId') || 'anonymous';
-        const imageKey = `avatar_${userId}`;
-        
-        try {
-          localStorage.setItem(imageKey, dataUrl);
-          const userData = JSON.parse(localStorage.getItem('user') || '{}');
-          userData.profileImage = imageKey;
-          localStorage.setItem('user', JSON.stringify(userData));
-          resolve(dataUrl);
-        } catch (error) {
-          console.error("Failed to store avatar in local storage:", error);
-          reject(new Error("Failed to store avatar"));
-        }
-      } else {
-        reject(new Error("Failed to read file"));
-      }
-    };
-    
-    reader.onerror = () => {
-      reject(new Error("Error reading file"));
-    };
-    
-    reader.readAsDataURL(file);
-  });
-};
-
-/**
- * Retrieves a profile image from local storage
- */
-export const getLocalAvatar = (dataUrl: string | undefined): string | null => {
-  if (!dataUrl) return null;
-  if (dataUrl.startsWith('data:image')) return dataUrl;
-  if (dataUrl.startsWith('avatar_')) return localStorage.getItem(dataUrl);
-  return localStorage.getItem(dataUrl) || null;
-};
-
-/**
- * Gets the current user's profile image URL
- */
-export const getCurrentUserAvatar = (): string | null => {
-  try {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    if (userData?.profileImage) {
-      return getLocalAvatar(userData.profileImage);
-    }
-    return null;
-  } catch (error) {
-    console.error("Error getting user avatar:", error);
-    return null;
-  }
-};
-
-// Event Request Services
 export const createEventRequest = async (eventData: EventRequestData) => {
   const { data } = await eventAPI.post("/events/request", eventData);
   return data;
@@ -183,7 +119,7 @@ export const approveEventRequest = async (requestId: string, adminNotes?: string
 };
 
 export const rejectEventRequest = async (requestId: string, reason?: string) => {
-  const { data } = await eventAPI.post(`/events/admin/requests/${requestId}/reject`, { reason });
+  const { data } = await eventAPI.post(`/events/admin/requests/${requestId}/reject`, { adminNotes: reason });
   return data;
 };
 
@@ -201,9 +137,10 @@ export interface EventRequestData {
     address: string;
     city: string;
     state: string;
+    capacity: number;
   };
   ticketPricing: {
-    type: "regular" | "vip" | "premium";
+    type: string;
     price: number;
     quantity: number;
   }[];
@@ -228,6 +165,7 @@ export interface Event {
     address: string;
     city: string;
     state: string;
+    capacity?: number;
   };
   ticketPricing: {
     type: string;
@@ -265,10 +203,10 @@ export interface EventRequest {
   startTime: string;
   endTime: string;
   venue: {
-    [x: string]: ReactNode;
-    name: string;
+        name: string;
     address: string;
     city: string;
+    state: string;
     capacity: number;
   };
   ticketPricing: {

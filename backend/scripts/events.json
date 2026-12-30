@@ -1,0 +1,330 @@
+[
+ {
+  "slug": "riverfront-live",
+  "title": "Riverfront Live",
+  "category": "Music",
+  "inDays": 2,
+  "startTime": "19:00",
+  "endTime": "22:30",
+  "venue": {
+   "name": "Riverfront Grounds",
+   "address": "Gate 3, Riverfront Road",
+   "city": "Ahmedabad",
+   "state": "Gujarat",
+   "capacity": 900
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 799,
+    "quantity": 700
+   },
+   {
+    "type": "vip",
+    "price": 1999,
+    "quantity": 120
+   }
+  ],
+  "description": "Four bands on one open stage by the river. Bring a friend and comfortable shoes: there are no seats in front of the stage. VIP tickets have a raised area with chairs. Food stalls open at 18:00.",
+  "photo": "/events/riverfront-live.webp"
+ },
+ {
+  "slug": "hands-in-clay",
+  "title": "Hands in clay",
+  "category": "Workshop",
+  "inDays": 3,
+  "startTime": "10:30",
+  "endTime": "13:00",
+  "venue": {
+   "name": "Studio Two",
+   "address": "Room 2, Lane 6",
+   "city": "Pune",
+   "state": "Maharashtra",
+   "capacity": 14
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 499,
+    "quantity": 14
+   }
+  ],
+  "description": "Sit at a potter's wheel and make your first bowl. You need no experience. Clay, tools and an apron are included. We fire your bowl in the oven, and you can collect it ten days later.",
+  "photo": "/events/hands-in-clay.webp"
+ },
+ {
+  "slug": "folk-in-the-square",
+  "title": "Folk in the square",
+  "category": "Festival",
+  "inDays": 3,
+  "startTime": "17:30",
+  "endTime": "20:00",
+  "venue": {
+   "name": "Old Market Square",
+   "address": "Market Road",
+   "city": "Kolkata",
+   "state": "West Bengal",
+   "capacity": 1500
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 0,
+    "quantity": 1500
+   }
+  ],
+  "description": "Dance groups from six villages meet in the old square. It is free, but please take a ticket so we know how many people will come. Stand close: at the end, everybody dances.",
+  "photo": "/events/folk-in-the-square.webp"
+ },
+ {
+  "slug": "brass-after-work",
+  "title": "Brass after work",
+  "category": "Music",
+  "inDays": 5,
+  "startTime": "19:30",
+  "endTime": "22:00",
+  "venue": {
+   "name": "The Print Room",
+   "address": "2nd floor, Mill Lane",
+   "city": "Mumbai",
+   "state": "Maharashtra",
+   "capacity": 180
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 650,
+    "quantity": 150
+   },
+   {
+    "type": "premium",
+    "price": 1200,
+    "quantity": 30
+   }
+  ],
+  "description": "Seven players, a lot of brass, and one hour of new songs after the break. Premium tickets are a table for one beside the stage.",
+  "photo": "/events/brass-after-work.webp"
+ },
+ {
+  "slug": "basement-tapes",
+  "title": "Basement tapes",
+  "category": "Music",
+  "inDays": 6,
+  "startTime": "20:30",
+  "endTime": "23:30",
+  "venue": {
+   "name": "Room Below",
+   "address": "Basement, Station Road",
+   "city": "Ahmedabad",
+   "state": "Gujarat",
+   "capacity": 120
+  },
+  "ticketPricing": [
+   {
+    "type": "early_bird",
+    "price": 250,
+    "quantity": 40
+   },
+   {
+    "type": "regular",
+    "price": 350,
+    "quantity": 80
+   }
+  ],
+  "description": "A small dark room and three new bands who have not played here before. Doors close at 21:00 because the stairs get full.",
+  "photo": "/events/basement-tapes.webp"
+ },
+ {
+  "slug": "swan-alone",
+  "title": "Swan, alone",
+  "category": "Theatre",
+  "inDays": 9,
+  "startTime": "19:00",
+  "endTime": "20:15",
+  "venue": {
+   "name": "Lamp Theatre",
+   "address": "14 Curtain Street",
+   "city": "Delhi",
+   "state": "Delhi",
+   "capacity": 320
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 900,
+    "quantity": 240
+   },
+   {
+    "type": "vip",
+    "price": 1800,
+    "quantity": 80
+   }
+  ],
+  "description": "One dancer, one light, one hour. A new solo made from an old ballet. There is no break, so please be in your seat before 19:00.",
+  "photo": "/events/swan-alone.webp"
+ },
+ {
+  "slug": "bread-before-sunrise",
+  "title": "Bread before sunrise",
+  "category": "Workshop",
+  "inDays": 10,
+  "startTime": "05:30",
+  "endTime": "09:00",
+  "venue": {
+   "name": "Corner Bakery",
+   "address": "8 Oven Street",
+   "city": "Bengaluru",
+   "state": "Karnataka",
+   "capacity": 10
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 850,
+    "quantity": 10
+   }
+  ],
+  "description": "Come in when the bakers do. You mix, shape and bake two loaves, then we eat breakfast together when the street wakes up. Wear clothes that may get flour on them.",
+  "photo": "/events/bread-before-sunrise.webp"
+ },
+ {
+  "slug": "lights-up",
+  "title": "Lights up",
+  "category": "Music",
+  "inDays": 12,
+  "startTime": "18:30",
+  "endTime": "22:00",
+  "venue": {
+   "name": "Harbour Arena",
+   "address": "Dock 9",
+   "city": "Mumbai",
+   "state": "Maharashtra",
+   "capacity": 6000
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 1200,
+    "quantity": 5000
+   },
+   {
+    "type": "premium",
+    "price": 2400,
+    "quantity": 700
+   },
+   {
+    "type": "vip",
+    "price": 4500,
+    "quantity": 300
+   }
+  ],
+  "description": "The biggest night of the month, in the arena by the harbour. Standing in front, seats behind. Bags bigger than a school bag must stay outside.",
+  "photo": "/events/lights-up.webp"
+ },
+ {
+  "slug": "one-saxophone",
+  "title": "One saxophone",
+  "category": "Music",
+  "inDays": 16,
+  "startTime": "20:00",
+  "endTime": "21:30",
+  "venue": {
+   "name": "Small Hall",
+   "address": "31 Temple View",
+   "city": "Chennai",
+   "state": "Tamil Nadu",
+   "capacity": 90
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 550,
+    "quantity": 90
+   }
+  ],
+  "description": "A solo concert without microphones. The hall has ninety seats, and you hear every breath. Please switch your phone off, not only to silent.",
+  "photo": "/events/one-saxophone.webp"
+ },
+ {
+  "slug": "warehouse-nine",
+  "title": "Warehouse nine",
+  "category": "Night",
+  "inDays": 19,
+  "startTime": "21:00",
+  "endTime": "23:59",
+  "venue": {
+   "name": "Warehouse 9",
+   "address": "Old Industrial Area",
+   "city": "Bengaluru",
+   "state": "Karnataka",
+   "capacity": 800
+  },
+  "ticketPricing": [
+   {
+    "type": "early_bird",
+    "price": 699,
+    "quantity": 200
+   },
+   {
+    "type": "regular",
+    "price": 999,
+    "quantity": 600
+   }
+  ],
+  "description": "Three DJs in a warehouse that is empty all week. Entry is for people of 18 and older, so bring an identity card.",
+  "photo": "/events/warehouse-nine.webp"
+ },
+ {
+  "slug": "colour-morning",
+  "title": "Colour morning",
+  "category": "Festival",
+  "inDays": 23,
+  "startTime": "09:00",
+  "endTime": "12:00",
+  "venue": {
+   "name": "Pink City Park",
+   "address": "North Gate",
+   "city": "Jaipur",
+   "state": "Rajasthan",
+   "capacity": 2500
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 299,
+    "quantity": 2500
+   }
+  ],
+  "description": "A morning of dry colour and loud drums. Colour powder is included and washes out with water. Children under eight come free with an adult.",
+  "photo": "/events/colour-morning.webp"
+ },
+ {
+  "slug": "laser-hall",
+  "title": "Laser hall",
+  "category": "Night",
+  "inDays": 27,
+  "startTime": "20:00",
+  "endTime": "23:00",
+  "venue": {
+   "name": "Hall Four",
+   "address": "Exhibition Road",
+   "city": "Hyderabad",
+   "state": "Telangana",
+   "capacity": 3000
+  },
+  "ticketPricing": [
+   {
+    "type": "regular",
+    "price": 1499,
+    "quantity": 2600
+   },
+   {
+    "type": "vip",
+    "price": 2999,
+    "quantity": 400
+   }
+  ],
+  "description": "Sound and light made for one room and shown for one night. There is strong flashing light during the whole show.",
+  "photo": "/events/laser-hall.webp"
+ }
+]

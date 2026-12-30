@@ -46,8 +46,8 @@ axiosInstance.interceptors.response.use(
 
     // Handle 401 Unauthorized errors
     if (error.response?.status === 401) {
-      // If the request already failed once (it's a retry), or it's a refresh request, don't retry again
-      if (originalRequest._retry || originalRequest.url?.includes("/auth/refresh")) {
+      // A second try, or a wrong password at login: a new token does not help
+      if (originalRequest._retry || originalRequest.url?.includes("/auth/")) {
         return Promise.reject(error);
       }
 
