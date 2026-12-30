@@ -4,6 +4,8 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 import compression from "compression";
 import mongoose from "mongoose";
+import { siteUrl } from "./letters.js";
+import { mailWay } from "./mail.js";
 
 import categoryRouter from "../routers/categoryRouters.js";
 import authRouter from "../routers/authRouters.js";
@@ -85,6 +87,13 @@ app.get("/health", (req, res) => {
     status: database === "up" ? "healthy" : "degraded",
     database,
     timestamp: new Date().toISOString(),
+    // Which parts are set up. Never the keys themselves.
+    setup: {
+      payments: process.env.STRIPE_SECRET_KEY?.match(/^[rs]k_(test|live)_/)?.[1] || "missing",
+      paymentMessages: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+      emails: mailWay() || "missing",
+      website: siteUrl(),
+    },
     environment: process.env.NODE_ENV || "development",
     version: "1.0.0"
   });

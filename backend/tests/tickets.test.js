@@ -383,6 +383,18 @@ test("emails can go through Brevo, without SMTP", async () => {
   }
 });
 
+test("the health page says what is set up, and shows no key", async () => {
+  const before = { key: process.env.STRIPE_SECRET_KEY, hook: process.env.STRIPE_WEBHOOK_SECRET };
+  Object.assign(process.env, { STRIPE_SECRET_KEY: "sk_test_abc123", STRIPE_WEBHOOK_SECRET: "whsec_abc123" });
+  try {
+    const { body } = await api.get("/health");
+    assert.deepEqual(body.setup, { payments: "test", paymentMessages: true, emails: "missing", website: "http://site.test" });
+    assert.doesNotMatch(JSON.stringify(body), /abc123/);
+  } finally {
+    for (const [k, v] of [["STRIPE_SECRET_KEY", before.key], ["STRIPE_WEBHOOK_SECRET", before.hook]]) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
+});
+
 test("other websites cannot use the API from a browser", async () => {
   const from = async (origin) => (await api.get("/health").set("Origin", origin)).headers["access-control-allow-origin"];
   assert.equal(await from("https://localhost.evil.com"), undefined);

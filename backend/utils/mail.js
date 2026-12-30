@@ -7,17 +7,17 @@ import nodemailer from "nodemailer";
  */
 const BREVO = "https://api.brevo.com/v3/smtp/email";
 
-const way = () => {
+export const mailWay = () => {
   const { BREVO_API_KEY, MAIL_FROM, SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
   if (BREVO_API_KEY && MAIL_FROM) return "brevo";
   if (SMTP_HOST && SMTP_USER && SMTP_PASS) return "smtp";
   return "";
 };
-export const canSendMail = () => Boolean(way());
+export const canSendMail = () => Boolean(mailWay());
 
 /** One line for the log when the server starts. */
 export const mailStatus = () => {
-  if (way()) return `Emails are sent with ${way() === "brevo" ? "Brevo" : "SMTP"}`;
+  if (mailWay()) return `Emails are sent with ${mailWay() === "brevo" ? "Brevo" : "SMTP"}`;
   return process.env.BREVO_API_KEY ? "No emails: BREVO_API_KEY is there, but MAIL_FROM is missing" : "No emails: no email service is set up";
 };
 
@@ -63,7 +63,7 @@ const sendWithSmtp = ({ to, subject, text, html, attachments }) => {
     .sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, attachments });
 };
 
-export const sendMail = (letter) => (way() === "brevo" ? sendWithBrevo(letter) : sendWithSmtp(letter));
+export const sendMail = (letter) => (mailWay() === "brevo" ? sendWithBrevo(letter) : sendWithSmtp(letter));
 
 /** For emails that nobody waits for: a problem is written in the log and does not stop the work. */
 export const trySend = async (letter) => {
