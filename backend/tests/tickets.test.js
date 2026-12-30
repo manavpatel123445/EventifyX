@@ -20,6 +20,8 @@ const [User, Event, Category, Payment, Ticket] = await Promise.all(["User", "Eve
 const { stripe } = await import("../config/stripe.js");
 const { completePayment, cleanupExpiredReservations, retryRefunds } = await import("../services/booking.js");
 const { sendReminders } = await import("../utils/eventScheduler.js");
+const { canSendMail, sendMail, trySend } = await import("../utils/mail.js");
+const { ticketLetter } = await import("../utils/letters.js");
 const { statusAt } = await import("../utils/eventScheduler.js");
 
 const api = request(app);
@@ -350,6 +352,36 @@ test("buyers get their tickets, news and a reminder by email", { skip }, () =>
     assert.match(await letterTo(5), /is cancelled/);
     assert.match(inbox.at(-1), /Rain/);
   }));
+
+test("emails can go through Brevo, without SMTP", async () => {
+  const real = globalThis.fetch;
+  const sent = [];
+  let status = 201;
+  globalThis.fetch = async (url, o) => (sent.push({ url, key: o.headers["api-key"], ...JSON.parse(o.body) }), Response.json(status === 201 ? { messageId: "<1>" } : { code: "unauthorized", message: "Key not found" }, { status }));
+  try {
+    process.env.BREVO_API_KEY = "test-key";
+    assert.equal(canSendMail(), false, "MAIL_FROM is missing");
+    process.env.MAIL_FROM = "EventifyX <tickets@site.test>";
+    const event = { title: "Mail <night>", startDate: soon, startTime: "19:00", venue: { name: "Hall", address: "Street 1", city: "Pune" } };
+    const payment = { amount: 100, stripeSessionId: "cs_1", metadata: { buyerDetails: { name: "Asha", email: "asha@example.com" } } };
+    assert.equal(await trySend(ticketLetter(payment, event, [{ type: "vip", code: "K7QX4MPA", qrCode: "data:image/png;base64,QUJD" }])), true);
+    const [m] = sent;
+    assert.deepEqual([m.url, m.key], ["https://api.brevo.com/v3/smtp/email", "test-key"]);
+    assert.deepEqual([m.sender, m.replyTo, m.to], [{ name: "EventifyX", email: "tickets@site.test" }, { name: "EventifyX", email: "tickets@site.test" }, [{ email: "asha@example.com" }]]);
+    assert.deepEqual(m.attachment, [{ name: "ticket-K7QX-4MPA.png", content: "QUJD" }]);
+    assert.match(m.htmlContent, /The QR code is in the file ticket-K7QX-4MPA\.png/);
+    assert.doesNotMatch(m.htmlContent, /cid:/);
+    await sendMail({ to: "asha@example.com", subject: "New password", text: "Open this link" });
+    assert.deepEqual([sent[1].textContent, sent[1].sender.email], ["Open this link", "tickets@site.test"]);
+    status = 401;
+    assert.equal(await trySend({ to: "asha@example.com", subject: "x", text: "x" }), false, "a problem does not stop the order");
+    await assert.rejects(sendMail({ to: "asha@example.com", subject: "x", text: "x" }), /Brevo 401: Key not found/);
+  } finally {
+    globalThis.fetch = real;
+    delete process.env.BREVO_API_KEY;
+    delete process.env.MAIL_FROM;
+  }
+});
 
 test("other websites cannot use the API from a browser", async () => {
   const from = async (origin) => (await api.get("/health").set("Origin", origin)).headers["access-control-allow-origin"];

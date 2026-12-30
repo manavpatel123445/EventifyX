@@ -1,9 +1,56 @@
 import nodemailer from "nodemailer";
 
-/** Emails need SMTP_HOST, SMTP_USER and SMTP_PASS. SMTP_PORT (587) and MAIL_FROM are optional. */
-export const canSendMail = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+/**
+ * Two ways to send emails:
+ * 1. Brevo, over HTTPS: BREVO_API_KEY and MAIL_FROM. This also works on the free plan of Render, which blocks SMTP.
+ * 2. SMTP: SMTP_HOST, SMTP_USER and SMTP_PASS. SMTP_PORT (587) and MAIL_FROM are optional.
+ */
+const BREVO = "https://api.brevo.com/v3/smtp/email";
 
-export const sendMail = ({ to, subject, text, html, attachments }) => {
+const way = () => {
+  const { BREVO_API_KEY, MAIL_FROM, SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
+  if (BREVO_API_KEY && MAIL_FROM) return "brevo";
+  if (SMTP_HOST && SMTP_USER && SMTP_PASS) return "smtp";
+  return "";
+};
+export const canSendMail = () => Boolean(way());
+
+/** One line for the log when the server starts. */
+export const mailStatus = () => {
+  if (way()) return `Emails are sent with ${way() === "brevo" ? "Brevo" : "SMTP"}`;
+  return process.env.BREVO_API_KEY ? "No emails: BREVO_API_KEY is there, but MAIL_FROM is missing" : "No emails: no email service is set up";
+};
+
+/** "EventifyX <tickets@site.com>" or only "tickets@site.com" */
+const readFrom = (from) => {
+  const [, name, email] = from.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/) || [null, "", from];
+  return { name: name.replace(/^"|"$/g, "") || "EventifyX", email: email.trim() };
+};
+
+const sendWithBrevo = async ({ to, subject, text, html, attachments = [] }) => {
+  const from = readFrom(process.env.MAIL_FROM);
+  // Brevo has no pictures inside the text. So the text says which file has the QR code.
+  const body = html?.replace(/<img src="cid:([^"]+)"[^>]*>/g, (_, cid) => `The QR code is in the file ${attachments.find((a) => a.cid === cid)?.filename}.`);
+  const res = await fetch(BREVO, {
+    method: "POST",
+    headers: { "api-key": process.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: from,
+      // Brevo changes the address of free senders like Gmail. Answers must still come to us.
+      replyTo: from,
+      to: [{ email: to }],
+      subject,
+      ...(body ? { htmlContent: body } : { textContent: text }),
+      ...(attachments.length ? { attachment: attachments.map((a) => ({ name: a.filename, content: a.content })) } : {}),
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (res.ok) return;
+  const answer = await res.json().catch(() => ({}));
+  throw new Error(`Brevo ${res.status}: ${answer.message || answer.code || "no reason given"}`);
+};
+
+const sendWithSmtp = ({ to, subject, text, html, attachments }) => {
   const port = Number(process.env.SMTP_PORT) || 587;
   return nodemailer
     .createTransport({
@@ -15,6 +62,8 @@ export const sendMail = ({ to, subject, text, html, attachments }) => {
     })
     .sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html, attachments });
 };
+
+export const sendMail = (letter) => (way() === "brevo" ? sendWithBrevo(letter) : sendWithSmtp(letter));
 
 /** For emails that nobody waits for: a problem is written in the log and does not stop the work. */
 export const trySend = async (letter) => {
