@@ -89,6 +89,14 @@ function homePose(rank: number, step: number, tall: number, shift: number): Pose
   return p;
 }
 
+/** One ticket in front, the next one behind it. All others wait outside. */
+function deckPose(rank: number, tall: number): Pose {
+  const p = soloPose(tall);
+  if (rank === 0) return { ...p, y: -0.34 * tall, rz: 0.08 };
+  if (rank === 1) return { ...p, x: 0.1 * tall, y: 0.5 * tall, z: 0, rz: -0.07, s: tall * 0.96, bend: 0.3 };
+  return { ...p, x: 7, y: 1.2, z: 0, rz: -0.5, a: 0 };
+}
+
 const soloPose = (tall: number): Pose => ({ x: 0, y: 0, z: 0.5, rx: -0.06, ry: 0, rz: tall ? 0.02 : 0.05, s: tall || 1.85, bend: 0.8, tear: 0, print: 1, a: 1 });
 
 function softShadow() {
@@ -111,6 +119,10 @@ type Props = {
   /** 0 to 3 on the home page; changes while you scroll. */
   progress?: RefObject<number>;
   solo?: boolean;
+  /** Solo, but the next ticket lies behind the first one. */
+  deck?: boolean;
+  /** Bring this ticket to the top. */
+  pick?: number;
   onOpen?: (index: number) => void;
   onFront?: (index: number) => void;
   /** Change this number to bring the next ticket to the top. */
@@ -118,9 +130,10 @@ type Props = {
   onFail?: () => void;
 };
 
-export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0, onFail }: Props) {
+export default function Stage({ faces, progress, solo: one, deck, pick = 0, onOpen, onFront, turn = 0, onFail }: Props) {
+  const solo = one || deck;
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ onOpen, onFront, onFail, next: () => {} });
+  const live = useRef({ onOpen, onFront, onFail, next: () => {}, pick: (() => {}) as (i: number) => void });
   live.current.onOpen = onOpen;
   live.current.onFront = onFront;
   live.current.onFail = onFail;
@@ -129,6 +142,12 @@ export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0
   useEffect(() => {
     if (turn) live.current.next();
   }, [turn]);
+
+  const want = useRef(pick);
+  useEffect(() => {
+    want.current = pick;
+    live.current.pick(pick);
+  }, [pick]);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -154,11 +173,11 @@ export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       /* On narrow windows we step back, so that the ticket never leaves the picture. */
-      const side = solo ? camera.aspect > 1.4 : matchMedia(WIDE).matches;
+      const side = deck ? false : solo ? camera.aspect > 1.4 : matchMedia(WIDE).matches;
       const z = 12 * Math.max(1, (side ? 1.55 : 0.5) / camera.aspect);
       camera.position.z = z;
       /* Without room at the side, the ticket takes 85% of the width. */
-      tall = side ? 0 : Math.min(solo ? 1.1 : 0.85, (z * 0.2493 * camera.aspect * 2 * 0.85) / TW);
+      tall = side ? 0 : Math.min(deck ? 1.4 : solo ? 1.1 : 0.85, (z * 0.2493 * camera.aspect * 2 * 0.85) / TW);
       shift = side ? clamp((camera.aspect - 1.6) * 1.1, 0, 1.3) : 0;
       camera.updateProjectionMatrix();
     };
@@ -233,6 +252,11 @@ export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0
       live.current.onFront?.(order[0]);
     };
 
+    live.current.pick = (i) => {
+      if (i < tickets.length && order[0] !== i) order = [i, ...order.filter((o) => o !== i)];
+    };
+    live.current.pick(want.current);
+
     const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
     const ray = new THREE.Raycaster();
     const point = (e: PointerEvent | MouseEvent) => {
@@ -285,7 +309,7 @@ export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0
         if (!t.shared.uMap.value) return;
         t.born ||= time + rank * 0.13;
         if (time < t.born) return;
-        const goal = solo ? soloPose(tall) : mix(homePose(rank, step, tall, shift), homePose(rank, step + 1, tall, shift), part);
+        const goal = deck ? deckPose(rank, tall) : solo ? soloPose(tall) : mix(homePose(rank, step, tall, shift), homePose(rank, step + 1, tall, shift), part);
         if (!solo) goal.print = rank === 0 && p > 1.02 && p < 2.98 ? clamp((p - 1.55) / 0.45) : 1;
         if (!still) {
           const f = rank === 0 ? 1 : 0.45;
@@ -343,7 +367,7 @@ export default function Stage({ faces, progress, solo, onOpen, onFront, turn = 0
       trash.forEach((t) => t.dispose());
       renderer.dispose();
     };
-  }, [key, progress, solo]);
+  }, [key, progress, solo, deck]);
 
   return <canvas ref={ref} className="stage" aria-hidden="true" />;
 }

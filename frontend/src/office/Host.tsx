@@ -23,13 +23,13 @@ export function HostHome() {
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <h1 className="t-huge">{seats(next).sold} of {seats(next).all}</h1>
-            <p className="mb-7 mt-4 max-w-[34ch] text-[21px]">tickets are sold for your next event. It is on {longDate(next.startDate)} at {next.startTime}.</p>
+            <p className="mb-7 mt-4 max-w-[34ch] text-[17px]">tickets are sold for your next event. It is on {longDate(next.startDate)} at {next.startTime}.</p>
             <Link className="btn" to="/manager/eventlist">Change my events</Link>
           </div>
           <Link className="tk-link" to={eventPath(next)} aria-label={`Open the page of ${next.title}`}><Ticket face={faceOf(next)} /></Link>
         </div>
       ) : (
-        <><h1 className="t-huge">Nothing planned</h1><p className="mb-7 mt-4 text-[21px]">Send us your next event.</p><Link className="btn" to="/create-event">Host an event</Link></>
+        <><h1 className="t-huge">Nothing planned</h1><p className="mb-7 mt-4 text-[17px]">Send us your next event.</p><Link className="btn" to="/create-event">Host an event</Link></>
       )}
       <div className="mt-16"><Numbers list={[["events", q.data?.stats.totalEvents ?? 0], ["coming", q.data?.stats.upcomingEvents ?? 0], ["tickets sold", q.data?.stats.totalBookings ?? 0], ["earned", rupeeSum(q.data?.stats.totalRevenue ?? 0)]]} /></div>
     </Load>
@@ -86,14 +86,14 @@ export function HostSales() {
   return (
     <Load q={q} what="your sales">
       <h1 className="t-huge">{rupeeSum(q.data?.stats.totalRevenue ?? 0)}</h1>
-      <p className="mb-12 mt-3 text-[21px]">from {q.data?.stats.totalBookings ?? 0} tickets</p>
+      <p className="mb-12 mt-3 text-[17px]">from {q.data?.stats.totalBookings ?? 0} tickets</p>
       <Table head={["Event", "Kinds of tickets", "Sold", "Money"]} empty={!list.length && "You have no events yet."}>
         {list.map((e) => (
           <tr key={e._id}>
             <td className="font-bold">{e.title}<br /><span className="font-normal text-soft">{fullDate(e.startDate)}</span></td>
             <td>{e.ticketPricing.map((t) => <div key={t.type}>{typeName(t.type)}: {t.sold ?? 0} of {t.quantity}, {rupeeSum(t.price)} each</div>)}</td>
             <td><Sold {...seats(e)} /></td>
-            <td className="t-print whitespace-nowrap text-[2rem]">{rupeeSum(e.totalRevenue)}</td>
+            <td className="t-print whitespace-nowrap text-[1.25rem]">{rupeeSum(e.totalRevenue)}</td>
           </tr>
         ))}
       </Table>

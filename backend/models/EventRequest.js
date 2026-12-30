@@ -117,6 +117,23 @@ const eventRequestSchema = new mongoose.Schema(
       lowercase: true
     }],
     
+    // What a guest wants to know before buying.
+    // Not named "language": the text index of MongoDB reads that name in its own way.
+    spoken: {
+      type: String,
+      trim: true,
+      maxlength: [40, "Language must not exceed 40 characters"]
+    },
+    minAge: {
+      type: Number,
+      min: [0, "Age cannot be negative"],
+      max: [99, "Age must be below 100"]
+    },
+    goodToKnow: {
+      type: [{ type: String, trim: true, maxlength: [140, "Each note must not exceed 140 characters"] }],
+      validate: { validator: (v) => v.length <= 8, message: "Write 8 notes or less" }
+    },
+
     // Request specific fields
     requestedBy: {
       type: mongoose.Schema.Types.ObjectId,

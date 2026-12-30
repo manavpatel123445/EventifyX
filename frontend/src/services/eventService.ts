@@ -146,6 +146,9 @@ export interface EventRequestData {
   }[];
   images?: string[];
   tags?: string[];
+  spoken?: string;
+  minAge?: number;
+  goodToKnow?: string[];
 }
 
 export interface Event {
@@ -182,6 +185,10 @@ export interface Event {
   };
   status: "upcoming" | "ongoing" | "completed" | "cancelled";
   isPublic: boolean;
+  spoken?: string;
+  minAge?: number;
+  goodToKnow?: string[];
+  saves?: number;
   totalBookings: number;
   totalRevenue: number;
   slug: string;

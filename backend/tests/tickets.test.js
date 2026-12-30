@@ -129,6 +129,31 @@ test("login takes only text, and people cannot change their own role", { skip },
   assert.deepEqual([res.body.user.name, res.body.user.role, res.body.user.email], ["Asha P", "user", "asha@test.dev"]);
 });
 
+test("people can save an event, and it counts one time only", { skip }, async () => {
+  const event = await makeEvent();
+  const path = `/api/users/me/saved/${event._id}`;
+  assert.equal((await api.put(path)).status, 401);
+  await Promise.all([api.put(path).set(bearer(guest)), api.put(path).set(bearer(guest))]);
+  assert.deepEqual((await api.get("/api/users/me/saved").set(bearer(guest))).body.data, [String(event._id)]);
+  assert.equal((await Event.findById(event._id)).saves, 1);
+  await api.delete(path).set(bearer(guest));
+  await api.delete(path).set(bearer(guest));
+  assert.equal((await Event.findById(event._id)).saves, 0);
+  assert.equal((await api.put("/api/users/me/saved/nothing").set(bearer(guest))).status, 404);
+});
+
+test("language, age and notes go from the request to the event", { skip }, async () => {
+  const body = { title: "Kite night", description: "Kites with small lights", category: kind._id, startDate: soon, endDate: soon, startTime: "18:00", endTime: "21:00", venue: { name: "Park", address: "Road 1", city: "Surat", state: "GJ", capacity: 20 }, ticketPricing: [{ type: "regular", price: 0, quantity: 5 }], spoken: "Gujarati", minAge: 8, goodToKnow: ["Bring a jacket"] };
+  const sent = await api.post("/api/events/request").set(bearer(guest)).send(body);
+  assert.equal(sent.status, 201);
+  assert.equal((await api.post("/api/events/request").set(bearer(guest)).send({ ...body, goodToKnow: Array(9).fill("x") })).status, 400);
+  await api.post(`/api/events/admin/requests/${sent.body.data._id}/approve`).set(bearer(admin)).send({});
+  const event = await Event.findOne({ title: "Kite night" });
+  assert.deepEqual([event.spoken, event.minAge, [...event.goodToKnow]], ["Gujarati", 8, ["Bring a jacket"]]);
+  const changed = await api.put(`/api/events/${event._id}`).set(bearer(await User.findById(guest._id))).send({ minAge: 10, goodToKnow: [] });
+  assert.deepEqual([changed.body.data.minAge, changed.body.data.goodToKnow], [10, []]);
+});
+
 test("events start and end in the time of India", () => {
   const e = { startDate: new Date("2027-01-05T00:00:00Z"), endDate: new Date("2027-01-05T00:00:00Z"), startTime: "19:00", endTime: "22:00" };
   assert.equal(statusAt(e, new Date("2027-01-05T13:00:00Z")), "upcoming");

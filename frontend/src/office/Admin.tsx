@@ -217,7 +217,7 @@ export function AdminCategories() {
         <ul className="border-t-2 border-ink">
           {q.data?.map((c) => (
             <li key={c._id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-3">
-              <span className="t-print text-[2.2rem]">{c.name}</span>
+              <span className="font-extrabold tracking-tight text-[1.5rem]">{c.name}</span>
               <span>
                 <button className="btn btn-line btn-small" onClick={() => setEdit(c)}>Change name</button>
                 <button className="link ml-4 min-h-11" disabled={!!busy} onClick={() => work(c._id, () => deleteCategory(c._id), `${c.name} is removed.`)}>Remove</button>
@@ -249,7 +249,7 @@ export function AdminRevenue() {
   return (
     <Load q={q} what="the money">
       <h1 className="t-huge">{rupeeSum(sum("totalRevenue"))}</h1>
-      <p className="mb-12 mt-3 text-[21px]">paid by buyers for {sum("totalBookings")} tickets</p>
+      <p className="mb-12 mt-3 text-[17px]">paid by buyers for {sum("totalBookings")} tickets</p>
       <Table head={["Month the event was added", "Money", "Tickets", "Events"]} empty={!list.length && "No events yet."}>
         {list.map((m) => (
           <tr key={`${m._id.year}-${m._id.month}`}>

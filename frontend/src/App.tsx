@@ -5,6 +5,7 @@ import store from "./app/store";
 import EventDetail from "./pages/EventDetail";
 import Events from "./pages/Events";
 import Home from "./pages/Home";
+import Saved from "./pages/Saved";
 import Layout, { ScrollToTop } from "./ui/Layout";
 import Guard from "./ui/Guard";
 
@@ -36,6 +37,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="events" element={<Events />} />
               <Route path="events/:id" element={<EventDetail />} />
+              <Route path="saved" element={<Saved />} />
               <Route path="checkout" element={<Checkout />} />
               <Route path="checkout-success" element={<Done />} />
               <Route path="checkout-cancel" element={<Stopped />} />

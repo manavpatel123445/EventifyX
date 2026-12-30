@@ -95,6 +95,23 @@ const eventSchema = new mongoose.Schema(
       }
     }],
     
+    // What a guest wants to know before buying.
+    // Not named "language": the text index of MongoDB reads that name in its own way.
+    spoken: {
+      type: String,
+      trim: true,
+      maxlength: [40, "Language must not exceed 40 characters"]
+    },
+    minAge: {
+      type: Number,
+      min: [0, "Age cannot be negative"],
+      max: [99, "Age must be below 100"]
+    },
+    goodToKnow: {
+      type: [{ type: String, trim: true, maxlength: [140, "Each note must not exceed 140 characters"] }],
+      validate: { validator: (v) => v.length <= 8, message: "Write 8 notes or less" }
+    },
+
     // Event Manager - user who created the event request and became manager after approval
     eventManager: {
       type: mongoose.Schema.Types.ObjectId,
@@ -134,6 +151,13 @@ const eventSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: [0, "Total revenue cannot be negative"]
+    },
+    
+    // How many people keep this event for later
+    saves: {
+      type: Number,
+      default: 0,
+      min: [0, "Saves cannot be negative"]
     },
     
     // SEO and search

@@ -21,22 +21,23 @@
 
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 17px; line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--font-print); font-weight: 900; line-height: 0.88; letter-spacing: -0.01em; text-wrap: balance; }
+  body { margin: 0; background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; }
+  h1, h2, h3 { font-weight: 800; line-height: 1.12; letter-spacing: -0.018em; text-wrap: balance; }
   button, summary, [role="button"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
   ::selection { background: var(--color-red); color: var(--color-ink); }
 }
 
-@utility wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 56px); }
-@utility t-huge { font-size: clamp(4.2rem, min(10.4vw, 17svh), 9.4rem); line-height: 0.82; }
-@utility t-big { font-size: clamp(3.4rem, 6.6vw, 6rem); line-height: 0.84; }
-@utility t-mid { font-size: clamp(2.2rem, 3.4vw, 3rem); }
+@utility wrap { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: clamp(16px, 3.4vw, 40px); }
+/* Calm sizes: the photos and tickets are the loud part, not the words. */
+@utility t-huge { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+@utility t-big { font-size: clamp(1.5rem, 2.3vw, 1.95rem); }
+@utility t-mid { font-size: clamp(1.2rem, 1.6vw, 1.4rem); }
 @utility t-print { font-family: var(--font-print); font-weight: 900; line-height: 0.92; }
 
 @layer components {
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 4px; font-weight: 750; font-size: 18px; text-align: center; background: var(--color-red); color: var(--color-ink); border: 2px solid transparent; transition: background-color .15s, transform .15s; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 4px; font-weight: 750; font-size: 16px; text-align: center; background: var(--color-red); color: var(--color-ink); border: 2px solid transparent; transition: background-color .15s, transform .15s; }
   .btn:hover { background: #ff5b45; }
   .btn:active { transform: translateY(1px); }
   .btn:disabled { background: var(--color-line); color: var(--color-soft); }
@@ -44,19 +45,19 @@
   .btn-ink:hover { background: #3a262c; }
   .btn-line { background: transparent; border-color: var(--color-ink); }
   .btn-line:hover { background: var(--color-ink); color: #fff; }
-  .btn-small { min-height: 44px; padding: 0 16px; font-size: 16px; }
+  .btn-small { min-height: 40px; padding: 0 14px; font-size: 15px; }
   .link { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .link:hover { text-decoration-color: var(--color-red); }
 
   .field label, .field legend { display: block; font-weight: 700; margin-bottom: 6px; }
-  .field small { display: block; margin-top: 6px; color: var(--color-soft); font-size: 15px; }
+  .field small { display: block; margin-top: 5px; color: var(--color-soft); font-size: 14px; }
   .field .bad { color: var(--color-warn); font-weight: 650; }
-  .box { width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--color-ink); border-radius: 4px; background: #fff; font: inherit; font-size: 17px; color: inherit; }
+  .box { width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid #8b8285; border-radius: 4px; background: #fff; font: inherit; font-size: 16px; color: inherit; }
   textarea.box { min-height: 130px; resize: vertical; }
   .box:focus { outline: 3px solid var(--color-red); outline-offset: 0; }
   .box:disabled { background: var(--color-table); border-color: var(--color-line); }
   .box[aria-invalid="true"] { border-color: var(--color-warn); }
-  .chip { min-height: 44px; padding: 0 16px; border: 2px solid var(--color-line); border-radius: 4px; font-weight: 650; background: #fff; white-space: nowrap; }
+  .chip { min-height: 40px; padding: 0 13px; font-size: 15px; border: 1.5px solid var(--color-line); border-radius: 4px; font-weight: 650; background: #fff; white-space: nowrap; }
   .chip:hover { border-color: var(--color-ink); }
   .chip[aria-pressed="true"], .chip[aria-current="true"] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
 }
@@ -106,13 +107,57 @@
 @keyframes deal { from { opacity: 0; transform: translate(60px, 70px) rotate(5deg); } }
 
 /* The side of the page where you choose tickets looks like the part you tear off */
-.stub { background: var(--color-paper); padding: 28px 28px 32px; position: relative; -webkit-mask: radial-gradient(circle 6px at 0 12px, #0000 96%, #000) 0 0 / 100% 24px repeat-y; mask: radial-gradient(circle 6px at 0 12px, #0000 96%, #000) 0 0 / 100% 24px repeat-y; }
+.stub { background: var(--color-paper); padding: 20px 22px 22px; position: relative; -webkit-mask: radial-gradient(circle 6px at 0 12px, #0000 96%, #000) 0 0 / 100% 24px repeat-y; mask: radial-gradient(circle 6px at 0 12px, #0000 96%, #000) 0 0 / 100% 24px repeat-y; }
 
 .stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 
-.data { width: 100%; border-collapse: collapse; font-size: 16px; }
+.data { width: 100%; border-collapse: collapse; font-size: 15px; }
 .data th { text-align: left; font-weight: 700; padding: 10px 14px 10px 0; border-bottom: 2px solid var(--color-ink); white-space: nowrap; }
 .data td { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+
+/* ---------- An event as a tall ticket ---------- */
+.posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 24px 18px; }
+.poster { position: relative; --hole: 7px; filter: drop-shadow(0 6px 8px #1c10141f); transition: transform .3s cubic-bezier(.2, .8, .2, 1), filter .3s; }
+.poster:hover { transform: translateY(-5px); filter: drop-shadow(0 16px 16px #1c10142e); }
+.poster > a { display: flex; flex-direction: column; height: 100%; border-radius: 4px; }
+.poster-photo { position: relative; aspect-ratio: 1 / 1; background: var(--color-red); overflow: hidden; border-radius: 4px 4px 0 0; display: grid; place-items: center; font-size: 2.6rem;
+  -webkit-mask: radial-gradient(circle var(--hole) at 0 100%, #0000 96%, #000), radial-gradient(circle var(--hole) at 100% 100%, #0000 96%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.poster-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.poster:hover img { transform: scale(1.04); }
+.poster-photo em { position: absolute; left: 0; bottom: 14px; background: var(--color-red); padding: 3px 9px; font-style: normal; font-weight: 750; font-size: 14px; }
+.poster-stub { flex: 1; display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 11px; padding: 13px 12px 12px; min-height: 108px; background: var(--color-paper); border-radius: 0 0 4px 4px; transition: background-color .2s;
+  -webkit-mask: radial-gradient(circle var(--hole) at 0 0, #0000 96%, #000), radial-gradient(circle var(--hole) at 100% 0, #0000 96%, #000), radial-gradient(circle 2.2px at 50% 0, #0000 90%, #000) 0 0 / 10px 100% repeat-x; -webkit-mask-composite: source-in; mask-composite: intersect; }
+.poster:hover .poster-stub { background: var(--color-red); }
+.poster-day { min-width: 30px; text-align: center; font-weight: 600; font-size: 13px; line-height: 1.15; }
+.poster-day b { display: block; font-weight: 800; font-size: 23px; line-height: 1.05; letter-spacing: -.02em; }
+.poster h3 { font-size: 16.5px; line-height: 1.18; letter-spacing: -.01em; text-wrap: pretty; }
+.poster-where { margin-top: 3px; font-size: 14px; line-height: 1.3; }
+.poster-price { margin-top: 3px; font-size: 14px; } .poster-price b { font-size: 15px; }
+.heart { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; background-clip: content-box; padding: 4px; color: var(--color-ink); }
+.heart svg { width: 18px; }
+.heart:hover { background-color: var(--color-ink); color: #fff; }
+.heart[aria-pressed="true"], .btn[aria-pressed="true"] svg { color: var(--color-red); }
+
+/* ---------- The days ---------- */
+.days { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 4px 0; }
+.days button { flex: 1 0 74px; scroll-snap-align: start; padding: 9px 3px 8px; background: var(--color-paper); text-align: center; line-height: 1.15; font-size: 13.5px; font-weight: 600; transition: background-color .15s, transform .2s;
+  -webkit-mask: radial-gradient(circle 2.2px at 100% 50%, #0000 90%, #000) 0 0 / 100% 10px, radial-gradient(circle 6px at 100% 0, #0000 96%, #000), radial-gradient(circle 7px at 100% 100%, #0000 96%, #000), radial-gradient(circle 7px at 0 0, #0000 96%, #000), radial-gradient(circle 7px at 0 100%, #0000 96%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.days b { display: block; font-weight: 800; font-size: 23px; line-height: 1.12; letter-spacing: -.02em; }
+.days button:hover:not(:disabled) { background: #ece5d6; }
+.days button[aria-pressed="true"] { background: var(--color-red); }
+.days button:disabled { background: #f7f6f5; color: #8b8285; }
+.days button:focus-visible { outline-offset: -5px; }
+
+@media (max-width: 560px) {
+  .posters { grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+  .poster-stub { grid-template-columns: 1fr; gap: 3px; padding: 12px 10px 11px; min-height: 0; }
+  .poster-day { display: flex; gap: 4px; font-size: 14px; } .poster-day b { font-size: 14px; line-height: inherit; }
+  .poster h3 { font-size: 16px; }
+  .days { margin-inline: -16px; padding-inline: 16px; } .days button { flex-basis: 70px; }
+}
+
+/* ---------- Facts with a small sign ---------- */
+.facts li { display: flex; gap: 12px; padding: 6px 0; line-height: 1.35; } .facts svg { margin-top: 1px; width: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

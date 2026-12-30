@@ -35,7 +35,7 @@ export function Password(props: TextProps) {
   return (
     <div className="relative">
       <Text {...props} type={show ? "text" : "password"} style={{ paddingRight: 72 }} />
-      <button type="button" onClick={() => setShow(!show)} className="absolute right-1 top-[33px] h-11 px-3 text-[15px] font-bold" aria-pressed={show}>
+      <button type="button" onClick={() => setShow(!show)} className="absolute right-1 top-[33px] h-11 px-3 text-[14px] font-bold" aria-pressed={show}>
         {show ? "Hide" : "Show"}
       </button>
     </div>
@@ -82,13 +82,15 @@ export function Dialog({ title, children, onClose, wide }: { title: string; chil
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
+    /* The title gets the focus, so no button looks chosen before you choose. */
+    d.querySelector("h2")?.focus();
   }, []);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()} aria-label={title}
       className={`m-auto ${wide ? "w-[min(1240px,calc(100vw-24px))]" : "w-[min(760px,calc(100vw-24px))]"} max-h-[92svh] overflow-auto rounded-sm bg-white p-0 text-ink backdrop:bg-ink/60`}>
-      <div className="p-6 sm:p-9">
-        <div className="mb-6 flex items-start justify-between gap-6">
-          <h2 className="t-mid">{title}</h2>
+      <div className="p-5 sm:p-7">
+        <div className="mb-3 flex items-center justify-between gap-6">
+          <h2 className="t-mid outline-none" tabIndex={-1}>{title}</h2>
           <button className="link min-h-11 shrink-0" onClick={() => ref.current?.close()}>Close</button>
         </div>
         {children}

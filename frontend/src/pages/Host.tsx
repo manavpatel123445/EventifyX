@@ -14,7 +14,7 @@ export function CreateEvent() {
   useTitle("Host an event");
   const [sent, setSent] = useState("");
   return (
-    <div className="wrap pb-24 pt-8 md:pt-12">
+    <div className="wrap pb-16 pt-6 md:pt-8">
       <h1 className="t-huge max-w-[7em]">Host an event</h1>
       {sent ? (
         <Empty title={`${sent} is with us now`}>
@@ -23,7 +23,7 @@ export function CreateEvent() {
         </Empty>
       ) : (
         <>
-          <p className="mb-12 mt-5 max-w-[46ch] text-[20px]">Write the details, and your ticket is printed while you type. We look at every event before it goes online.</p>
+          <p className="mb-12 mt-5 max-w-[46ch] text-[17px]">Write the details, and your ticket is printed while you type. We look at every event before it goes online.</p>
           <EventForm button="Send event" onSend={async (d) => { await createEventRequest(d); setSent(d.title); window.scrollTo(0, 0); }} />
         </>
       )}
@@ -35,7 +35,7 @@ export function MyRequests() {
   useTitle("My event requests");
   const { data = [], isPending, error } = useQuery({ queryKey: ["my-requests"], queryFn: async () => (await getMyEventRequests({ limit: 100 })).data.requests as EventRequest[] });
   return (
-    <div className="wrap pb-24 pt-8 md:pt-12">
+    <div className="wrap pb-16 pt-6 md:pt-8">
       <h1 className="t-huge">My requests</h1>
       <div className="mt-10">
         {isPending ? <p role="status">Loading</p> : error ? <Notice bad>{errorText(error, "We could not load your requests.")}</Notice> : !data.length ? (
@@ -71,7 +71,7 @@ export function BecomeHost() {
   const [error, setError] = useState("");
   const done = user?.role !== "user" || data?.status === "approved";
   return (
-    <div className="wrap max-w-[860px] pb-24 pt-8 md:pt-12">
+    <div className="wrap max-w-[860px] pb-16 pt-6 md:pt-8">
       <h1 className="t-huge">Become a host</h1>
       <div className="mt-10 space-y-6">
         {isPending ? null : done ? <Notice>You are a host. Log out and in again if you do not see your host pages.</Notice> : data?.status === "pending" ? <Notice>We have your request and are looking at it.</Notice> : (

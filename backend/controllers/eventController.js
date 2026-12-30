@@ -20,7 +20,10 @@ export const createEventRequest = async (req, res) => {
       venue,
       ticketPricing,
       images,
-      tags
+      tags,
+      spoken,
+      minAge,
+      goodToKnow
     } = req.body;
 
     // Validate category exists
@@ -45,7 +48,10 @@ export const createEventRequest = async (req, res) => {
       ticketPricing,
       images: images || [],
       requestedBy: req.user._id,
-      tags: tags || []
+      tags: tags || [],
+      spoken,
+      minAge,
+      goodToKnow: goodToKnow || []
     });
 
     await eventRequest.save();
@@ -162,7 +168,10 @@ export const approveEventRequest = async (req, res) => {
       eventManager: eventRequest.requestedBy,
       originalRequest: eventRequest._id,
       approvedBy: req.user._id,
-      tags: eventRequest.tags || []
+      tags: eventRequest.tags || [],
+      spoken: eventRequest.spoken,
+      minAge: eventRequest.minAge,
+      goodToKnow: eventRequest.goodToKnow
     });
 
     await approvedEvent.save();
@@ -549,7 +558,8 @@ export const updateEvent = async (req, res) => {
       "title", "description", "venue", "images", 
       "registrationDeadline", "tags", "isPublic",
       // allow scheduling and pricing updates
-      "startDate", "endDate", "startTime", "endTime", "ticketPricing"
+      "startDate", "endDate", "startTime", "endTime", "ticketPricing",
+      "spoken", "minAge", "goodToKnow"
     ];
     
     const updates = {};

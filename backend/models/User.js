@@ -48,6 +48,10 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Event"
     }],
+    savedEvents: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Event"
+    }],
     becameManagerAt: {
       type: Date
     },

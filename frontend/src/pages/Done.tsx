@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { useUser } from "../lib/session";
 import { boughtFace, bySession, fileName } from "../ticket/bought";
+import { saveToCalendar } from "../lib/calendar";
 import { downloadTicket } from "../ticket/print";
 import { Ticket } from "../ticket/Ticket";
 import { Empty, useTitle } from "../ui/kit";
@@ -37,14 +38,15 @@ export default function Done() {
     <div className="table-light">
       <div className="wrap pb-20 pt-6 text-center md:pt-10">
         <h1 className="t-huge">See you there.</h1>
-        <p className="mt-4 text-[20px]">{data.length === 1 ? "Your ticket is ready." : `Your ${data.length} tickets are ready.`} Show the QR code at the door.</p>
+        <p className="mt-4 text-[17px]">{data.length === 1 ? "Your ticket is ready." : `Your ${data.length} tickets are ready.`} Show the QR code at the door.</p>
         {flat ? (
           <div className="mx-auto my-10 max-w-3xl"><Ticket face={faces[0]} /></div>
         ) : (
-          <div className="relative h-[54svh] min-h-[300px]" role="img" aria-label={`Ticket for ${faces[0].title}`}><Suspense fallback={null}><Stage faces={faces} solo onFail={() => setFlat(true)} /></Suspense></div>
+          <div className="relative h-[230px] md:h-[min(46svh,400px)]" role="img" aria-label={`Ticket for ${faces[0].title}`}><Suspense fallback={null}><Stage faces={faces} solo onFail={() => setFlat(true)} /></Suspense></div>
         )}
         <div className="flex flex-wrap justify-center gap-4">
           <button className="btn" onClick={async () => { for (const t of data) await downloadTicket(boughtFace(t), fileName(t)); }}>Save {data.length === 1 ? "ticket" : "tickets"} as picture</button>
+          {data[0].event && <button className="btn btn-line" onClick={() => saveToCalendar(data[0].event!)}>Add to calendar</button>}
           {user ? <Link className="btn btn-line" to="/my-tickets">My tickets</Link> : <Link className="btn btn-line" to="/register">Make an account to keep them</Link>}
         </div>
       </div>

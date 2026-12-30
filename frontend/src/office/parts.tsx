@@ -6,7 +6,7 @@ import { Notice } from "../ui/kit";
 /** Links on top, then the page. Used by hosts and by admins. */
 export function Office({ links }: { links: [string, string][] }) {
   return (
-    <div className="wrap pb-24 pt-2">
+    <div className="wrap pb-16 pt-2">
       <nav aria-label="Office" className="mb-10 flex gap-7 overflow-x-auto border-b-2 border-ink">
         {links.map(([to, name], i) => (
           <NavLink key={to} to={to} end={i === 0} className={({ isActive }) => `inline-flex min-h-[52px] items-center whitespace-nowrap border-b-[6px] font-bold ${isActive ? "border-red" : "border-transparent hover:border-line"}`}>{name}</NavLink>
@@ -24,7 +24,7 @@ export function Load({ q, children, what }: { q: { isPending: boolean; error: un
 }
 
 export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: string | false }) {
-  if (empty) return <p className="border-t-2 border-ink py-8 text-[19px]">{empty}</p>;
+  if (empty) return <p className="border-t-2 border-ink py-8 text-[17px]">{empty}</p>;
   return (
     <div className="-mx-5 overflow-x-auto px-5" tabIndex={0} role="region" aria-label="Table">
       <table className="data min-w-[680px]">
@@ -41,7 +41,7 @@ export function Sold({ sold, all }: { sold: number; all: number }) {
   return (
     <div className="min-w-[150px]">
       <div className="h-3 bg-line" aria-hidden="true"><div className="h-3 bg-red" style={{ width: `${part * 100}%` }} /></div>
-      <p className="mt-1.5 text-[15px]">{sold} of {all} sold</p>
+      <p className="mt-1.5 text-[14px]">{sold} of {all} sold</p>
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function Sold({ sold, all }: { sold: number; all: number }) {
 export function Numbers({ list }: { list: [string, string | number][] }) {
   return (
     <dl className="grid grid-cols-2 gap-x-8 gap-y-6 border-y-2 border-ink py-6 lg:grid-cols-4">
-      {list.map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt>{k}</dt><dd className="t-print text-[clamp(2.4rem,4vw,3.6rem)]">{v}</dd></div>)}
+      {list.map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt>{k}</dt><dd className="font-extrabold tracking-tight text-[1.35rem]">{v}</dd></div>)}
     </dl>
   );
 }
@@ -60,7 +60,7 @@ const WORDS: Record<string, string> = {
 };
 export function State({ s }: { s: string }) {
   const look = ["pending", "ongoing"].includes(s) ? "bg-red" : ["cancelled", "rejected", "blocked", "failed", "suspended"].includes(s) ? "bg-ink text-white" : "bg-table";
-  return <span className={`inline-block whitespace-nowrap px-2.5 py-1 text-[15px] font-bold ${look}`}>{WORDS[s] ?? s}</span>;
+  return <span className={`inline-block whitespace-nowrap px-2.5 py-1 text-[14px] font-bold ${look}`}>{WORDS[s] ?? s}</span>;
 }
 
 export function Pages({ page, pages, go }: { page: number; pages: number; go: (n: number) => void }) {

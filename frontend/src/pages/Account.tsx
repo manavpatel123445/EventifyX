@@ -178,9 +178,9 @@ export function Profile() {
   const badPhone = f.phone && !/^\+?[1-9]\d{6,14}$/.test(f.phone.replace(/\s/g, "")) ? "Write only numbers, like +919876543210" : "";
 
   return (
-    <div className="wrap max-w-[1000px] pb-24 pt-8 md:pt-12">
+    <div className="wrap max-w-[1000px] pb-16 pt-6 md:pt-8">
       <h1 className="t-huge">{user.name}</h1>
-      <p className="mt-5 text-[19px]">{user.email}{data?.user.createdAt ? `, member since ${fullDate(data.user.createdAt)}` : ""}</p>
+      <p className="mt-5 text-[17px]">{user.email}{data?.user.createdAt ? `, member since ${fullDate(data.user.createdAt)}` : ""}</p>
       {loadError && <div className="mt-6"><Notice bad>{errorText(loadError, "We could not load your profile.")}</Notice></div>}
       <div className="mt-6 flex flex-wrap gap-4">
         <Link className="btn btn-line" to="/my-tickets">My tickets</Link>

@@ -26,7 +26,14 @@
    }
   ],
   "description": "Four bands on one open stage by the river. Bring a friend and comfortable shoes: there are no seats in front of the stage. VIP tickets have a raised area with chairs. Food stalls open at 18:00.",
-  "photo": "/events/riverfront-live.webp"
+  "photo": "/events/riverfront-live.webp",
+  "spoken": "Hindi, English",
+  "minAge": 0,
+  "goodToKnow": [
+   "There are no seats in front of the stage",
+   "VIP tickets have a raised area with chairs",
+   "Food stalls open at 18:00"
+  ]
  },
  {
   "slug": "hands-in-clay",
@@ -50,7 +57,13 @@
    }
   ],
   "description": "Sit at a potter's wheel and make your first bowl. You need no experience. Clay, tools and an apron are included. We fire your bowl in the oven, and you can collect it ten days later.",
-  "photo": "/events/hands-in-clay.webp"
+  "photo": "/events/hands-in-clay.webp",
+  "spoken": "English",
+  "minAge": 12,
+  "goodToKnow": [
+   "Clay, tools and an apron are included",
+   "You can collect your bowl ten days later"
+  ]
  },
  {
   "slug": "folk-in-the-square",
@@ -74,7 +87,13 @@
    }
   ],
   "description": "Dance groups from six villages meet in the old square. It is free, but please take a ticket so we know how many people will come. Stand close: at the end, everybody dances.",
-  "photo": "/events/folk-in-the-square.webp"
+  "photo": "/events/folk-in-the-square.webp",
+  "spoken": "Bengali",
+  "minAge": 0,
+  "goodToKnow": [
+   "It is free, but please take a ticket",
+   "The event is outside"
+  ]
  },
  {
   "slug": "brass-after-work",
@@ -103,7 +122,13 @@
    }
   ],
   "description": "Seven players, a lot of brass, and one hour of new songs after the break. Premium tickets are a table for one beside the stage.",
-  "photo": "/events/brass-after-work.webp"
+  "photo": "/events/brass-after-work.webp",
+  "spoken": "No words",
+  "minAge": 0,
+  "goodToKnow": [
+   "There is one break",
+   "Premium tickets are a table for one beside the stage"
+  ]
  },
  {
   "slug": "basement-tapes",
@@ -132,7 +157,13 @@
    }
   ],
   "description": "A small dark room and three new bands who have not played here before. Doors close at 21:00 because the stairs get full.",
-  "photo": "/events/basement-tapes.webp"
+  "photo": "/events/basement-tapes.webp",
+  "spoken": "Hindi",
+  "minAge": 16,
+  "goodToKnow": [
+   "Doors close at 21:00",
+   "The room is down a stair"
+  ]
  },
  {
   "slug": "swan-alone",
@@ -161,7 +192,13 @@
    }
   ],
   "description": "One dancer, one light, one hour. A new solo made from an old ballet. There is no break, so please be in your seat before 19:00.",
-  "photo": "/events/swan-alone.webp"
+  "photo": "/events/swan-alone.webp",
+  "spoken": "No words",
+  "minAge": 6,
+  "goodToKnow": [
+   "There is no break",
+   "Please be in your seat before 19:00"
+  ]
  },
  {
   "slug": "bread-before-sunrise",
@@ -185,7 +222,13 @@
    }
   ],
   "description": "Come in when the bakers do. You mix, shape and bake two loaves, then we eat breakfast together when the street wakes up. Wear clothes that may get flour on them.",
-  "photo": "/events/bread-before-sunrise.webp"
+  "photo": "/events/bread-before-sunrise.webp",
+  "spoken": "English, Kannada",
+  "minAge": 14,
+  "goodToKnow": [
+   "Breakfast is included",
+   "Wear clothes that may get flour on them"
+  ]
  },
  {
   "slug": "lights-up",
@@ -219,7 +262,13 @@
    }
   ],
   "description": "The biggest night of the month, in the arena by the harbour. Standing in front, seats behind. Bags bigger than a school bag must stay outside.",
-  "photo": "/events/lights-up.webp"
+  "photo": "/events/lights-up.webp",
+  "spoken": "Hindi, English",
+  "minAge": 5,
+  "goodToKnow": [
+   "Standing in front, seats behind",
+   "Bags bigger than a school bag must stay outside"
+  ]
  },
  {
   "slug": "one-saxophone",
@@ -243,7 +292,13 @@
    }
   ],
   "description": "A solo concert without microphones. The hall has ninety seats, and you hear every breath. Please switch your phone off, not only to silent.",
-  "photo": "/events/one-saxophone.webp"
+  "photo": "/events/one-saxophone.webp",
+  "spoken": "No words",
+  "minAge": 8,
+  "goodToKnow": [
+   "The hall has ninety seats",
+   "Please switch your phone off"
+  ]
  },
  {
   "slug": "warehouse-nine",
@@ -272,7 +327,12 @@
    }
   ],
   "description": "Three DJs in a warehouse that is empty all week. Entry is for people of 18 and older, so bring an identity card.",
-  "photo": "/events/warehouse-nine.webp"
+  "photo": "/events/warehouse-nine.webp",
+  "spoken": "English",
+  "minAge": 18,
+  "goodToKnow": [
+   "Bring an identity card"
+  ]
  },
  {
   "slug": "colour-morning",
@@ -296,7 +356,13 @@
    }
   ],
   "description": "A morning of dry colour and loud drums. Colour powder is included and washes out with water. Children under eight come free with an adult.",
-  "photo": "/events/colour-morning.webp"
+  "photo": "/events/colour-morning.webp",
+  "spoken": "Hindi",
+  "minAge": 0,
+  "goodToKnow": [
+   "Colour powder is included and washes out with water",
+   "Children under eight come free with an adult"
+  ]
  },
  {
   "slug": "laser-hall",
@@ -325,6 +391,11 @@
    }
   ],
   "description": "Sound and light made for one room and shown for one night. There is strong flashing light during the whole show.",
-  "photo": "/events/laser-hall.webp"
+  "photo": "/events/laser-hall.webp",
+  "spoken": "English",
+  "minAge": 10,
+  "goodToKnow": [
+   "There is strong flashing light during the whole show"
+  ]
  }
 ]

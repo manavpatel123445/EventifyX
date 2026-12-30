@@ -8,9 +8,9 @@ import { Ticket } from "../ticket/Ticket";
 import { Field, Notice, Text } from "./kit";
 
 type Row = { type: string; price: string; quantity: string };
-type Form = { title: string; description: string; category: string; startDate: string; endDate: string; startTime: string; endTime: string; name: string; address: string; city: string; state: string; capacity: string; image: string; rows: Row[] };
+type Form = { title: string; description: string; category: string; startDate: string; endDate: string; startTime: string; endTime: string; name: string; address: string; city: string; state: string; capacity: string; image: string; spoken: string; minAge: string; notes: string; rows: Row[] };
 
-const EMPTY: Form = { title: "", description: "", category: "", startDate: "", endDate: "", startTime: "19:00", endTime: "22:00", name: "", address: "", city: "", state: "", capacity: "", image: "", rows: [{ type: "regular", price: "", quantity: "" }] };
+const EMPTY: Form = { title: "", description: "", category: "", startDate: "", endDate: "", startTime: "19:00", endTime: "22:00", name: "", address: "", city: "", state: "", capacity: "", image: "", spoken: "", minAge: "", notes: "", rows: [{ type: "regular", price: "", quantity: "" }] };
 
 export type Start = Omit<Partial<EventRequestData>, "category"> & { category?: string };
 
@@ -19,8 +19,10 @@ const fromEvent = (e?: Start): Form =>
     title: e.title ?? "", description: e.description ?? "", category: e.category ?? "",
     startDate: e.startDate ? dayKey(e.startDate) : "", endDate: e.endDate ? dayKey(e.endDate) : "", startTime: e.startTime ?? "", endTime: e.endTime ?? "",
     name: e.venue?.name ?? "", address: e.venue?.address ?? "", city: e.venue?.city ?? "", state: e.venue?.state ?? "", capacity: String(e.venue?.capacity ?? ""),
-    image: e.images?.[0] ?? "", rows: e.ticketPricing?.map((t) => ({ type: t.type, price: String(t.price), quantity: String(t.quantity) })) ?? EMPTY.rows,
+    image: e.images?.[0] ?? "", spoken: e.spoken ?? "", minAge: e.minAge ? String(e.minAge) : "", notes: e.goodToKnow?.join("\n") ?? "", rows: e.ticketPricing?.map((t) => ({ type: t.type, price: String(t.price), quantity: String(t.quantity) })) ?? EMPTY.rows,
   };
+
+const notesOf = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 function check(f: Form, isNew: boolean) {
   const bad: Partial<Record<keyof Form, string>> = {};
@@ -33,6 +35,9 @@ function check(f: Form, isNew: boolean) {
   if (!f.startTime) bad.startTime = "Choose a time";
   if (!f.endTime || f.endTime <= f.startTime) bad.endTime = "This must be later than the start, on the same day";
   for (const k of ["name", "address", "city", "state"] as const) if (!f[k].trim()) bad[k] = "Write this";
+  if (f.minAge && !(Number(f.minAge) >= 0 && Number(f.minAge) <= 99)) bad.minAge = "Write a number from 0 to 99";
+  const notes = notesOf(f.notes);
+  if (notes.length > 8 || notes.some((n) => n.length > 140)) bad.notes = "Use 8 short lines or less";
   const seats = f.rows.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
   if (!(Number(f.capacity) >= 1)) bad.capacity = "Write a number";
   else if (seats > Number(f.capacity)) bad.capacity = `You sell ${seats} tickets, but the place is smaller`;
@@ -80,6 +85,7 @@ export default function EventForm({ start, button, onSend }: { start?: Start; bu
         title: f.title.trim(), description: f.description.trim(), category: f.category,
         startDate: f.startDate, endDate: f.endDate || f.startDate, startTime: f.startTime, endTime: f.endTime,
         venue: { name: f.name.trim(), address: f.address.trim(), city: f.city.trim(), state: f.state.trim(), capacity: Number(f.capacity) },
+        spoken: f.spoken.trim(), minAge: Number(f.minAge) || 0, goodToKnow: notesOf(f.notes),
         ticketPricing: f.rows.map((r) => ({ type: r.type, price: Number(r.price), quantity: Number(r.quantity) })),
         images: f.image ? [f.image] : [],
       });
@@ -130,13 +136,20 @@ export default function EventForm({ start, button, onSend }: { start?: Start; bu
           {err("rows") && <small className="bad">{err("rows")}</small>}
           {free.length > 0 && <button type="button" className="btn btn-line btn-small mt-2" onClick={() => set("rows")([...f.rows, { type: free[0], price: "", quantity: "" }])}>Add a kind of ticket</button>}
         </fieldset>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Text label="Language" placeholder="Hindi, English" maxLength={40} value={f.spoken} onChange={set("spoken")} hint="You can leave this empty." />
+          <Text label="Age from" type="number" min={0} max={99} inputMode="numeric" value={f.minAge} onChange={set("minAge")} error={err("minAge")} hint="Empty means everybody." />
+        </div>
+        <Field label="Good to know" error={err("notes")} hint="One thing on each line, like: Doors open at 18:00">
+          {(p) => <textarea {...p} rows={3} value={f.notes} onChange={(e) => set("notes")(e.target.value)} />}
+        </Field>
         <Field label="Photo" hint={busy === "photo" ? "Saving the photo" : "JPG, PNG or WebP, below 5 MB. You can leave this out."}>
           {(p) => <input {...p} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0])} />}
         </Field>
         {tried && Object.keys(bad).length > 0 ? <Notice bad>Some answers are missing. Look for the red words.</Notice> : error && <Notice bad>{error}</Notice>}
         <button className="btn w-full sm:w-auto" disabled={!!busy}>{busy === "send" ? "One moment" : button}</button>
       </div>
-      <div className="order-1 lg:sticky lg:top-8 lg:order-2">
+      <div className="order-1 lg:sticky lg:top-24 lg:order-2">
         <div className="drop-shadow-xl">
           <Ticket face={{
             title: f.title || "Your event", photo: f.image || undefined, day: f.startDate ? weekday(`${f.startDate}T12:00`) : "Day", date: f.startDate ? shortDate(`${f.startDate}T12:00`) : "Date",
