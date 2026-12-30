@@ -21,6 +21,7 @@ import {
   autoSoftDeleteCompletedEvents
 } from "../controllers/eventController.js";
 
+import { checkIn, getGuests, undoCheckIn } from "../controllers/doorController.js";
 import { protect, authorize } from "../middlewares/authMiddleware.js";
 import { cacheMiddleware } from "../middlewares/cache.middleware.js";
 import { CACHE_PREFIX, CACHE_TTL } from "../constants/cache.constants.js";
@@ -69,6 +70,11 @@ router.patch("/:eventId/cancel", protect, authorize("event_manager", "admin"), c
 // Request event cancellation (Frontend alias)
 // POST /api/events/:eventId/request-cancellation
 router.post("/:eventId/request-cancellation", protect, authorize("event_manager", "admin"), cancelEvent);
+
+// The door: the guest list, letting people in, and undoing a wrong press
+router.get("/:eventId/guests", protect, authorize("event_manager", "admin"), getGuests);
+router.post("/:eventId/check-in", protect, authorize("event_manager", "admin"), checkIn);
+router.delete("/:eventId/check-in/:ticketId", protect, authorize("event_manager", "admin"), undoCheckIn);
 
 // Get event statistics (only event manager of that event)
 // GET /api/events/:eventId/stats

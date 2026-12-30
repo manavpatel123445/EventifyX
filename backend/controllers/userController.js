@@ -1,6 +1,6 @@
 import User from "../models/User.js";
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+import { generateAccessToken, generateRefreshToken } from "./authController.js";
 
 // Get current user's profile
 export const getProfile = async (req, res) => {
@@ -35,7 +35,7 @@ export const updateProfile = async (req, res) => {
 		const user = await User.findByIdAndUpdate(
 			req.user._id,
 			{ $set: updates },
-			{ new: true, runValidators: true, select: "-password" }
+			{ returnDocument: "after", runValidators: true, select: "-password" }
 		);
 		if (!user) {
 			return res.status(404).json({ success: false, message: "User not found" });
@@ -57,7 +57,7 @@ export const changePassword = async (req, res) => {
 	try {
 		const { currentPassword, newPassword } = req.body;
 		
-		if (!currentPassword || !newPassword) {
+		if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
 			return res.status(400).json({ 
 				success: false, 
 				message: "Current password and new password are required" 
@@ -84,7 +84,8 @@ export const changePassword = async (req, res) => {
 		user.password = newPassword;
 		await user.save();
 		
-		res.json({ success: true, message: "Password changed successfully" });
+		// All other logins stop now, so this browser needs new tokens
+		res.json({ success: true, message: "Password changed successfully", accessToken: generateAccessToken(user), refreshToken: generateRefreshToken(user) });
 	} catch (error) {
 		res.status(500).json({ success: false, message: "Server error" });
 	}
@@ -96,7 +97,7 @@ export const deleteAccount = async (req, res) => {
 		const user = await User.findByIdAndUpdate(
 			req.user._id,
 			{ status: "blocked" },
-			{ new: true, select: "-password" }
+			{ returnDocument: "after", select: "-password" }
 		);
 		if (!user) {
 			return res.status(404).json({ success: false, message: "User not found" });

@@ -33,7 +33,7 @@ function check(f: Form, isNew: boolean) {
   else if (isNew && f.startDate < dayKey(new Date())) bad.startDate = "This day is over";
   if (f.endDate && f.endDate < f.startDate) bad.endDate = "This is before the first day";
   if (!f.startTime) bad.startTime = "Choose a time";
-  if (!f.endTime || f.endTime <= f.startTime) bad.endTime = "This must be later than the start, on the same day";
+  if (!f.endTime || (f.endTime <= f.startTime && (!f.endDate || f.endDate === f.startDate))) bad.endTime = "This must be later than the start. After midnight? Then choose the next day as the last day.";
   for (const k of ["name", "address", "city", "state"] as const) if (!f[k].trim()) bad[k] = "Write this";
   if (f.minAge && !(Number(f.minAge) >= 0 && Number(f.minAge) <= 99)) bad.minAge = "Write a number from 0 to 99";
   const notes = notesOf(f.notes);

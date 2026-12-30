@@ -50,7 +50,7 @@ const eventManagerRequestSchema = new mongoose.Schema(
 eventManagerRequestSchema.index({ status: 1 });
 
 // Populate user data when querying
-eventManagerRequestSchema.pre(/^find/, function (next) {
+eventManagerRequestSchema.pre(/^find/, function () {
   this.populate({
     path: "user",
     select: "name email profileImage",
@@ -58,7 +58,6 @@ eventManagerRequestSchema.pre(/^find/, function (next) {
     path: "processedBy",
     select: "name email",
   });
-  next();
 });
 
 export default mongoose.model("EventManagerRequest", eventManagerRequestSchema, "eventmanagerrequests");

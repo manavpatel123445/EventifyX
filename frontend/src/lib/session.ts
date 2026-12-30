@@ -23,6 +23,13 @@ export function endSession() {
   store.dispatch(logout());
 }
 
+export function saveTokens({ accessToken, refreshToken }: { accessToken?: string; refreshToken?: string }) {
+  if (!accessToken || !refreshToken) return;
+  const box = localStorage.getItem("accessToken") ? localStorage : sessionStorage;
+  box.setItem("accessToken", accessToken);
+  box.setItem("refreshToken", refreshToken);
+}
+
 export function saveUser(user: User) {
   const box = localStorage.getItem("accessToken") ? localStorage : sessionStorage;
   box.setItem("user", JSON.stringify(user));

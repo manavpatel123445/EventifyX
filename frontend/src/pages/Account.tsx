@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fullDate } from "../lib/events";
-import { errorText, homeFor, saveUser, startSession, useUser } from "../lib/session";
+import { errorText, homeFor, saveTokens, saveUser, startSession, useUser } from "../lib/session";
 import { forgotPassword, loginUser, registerUser, resetPassword } from "../services/authService";
 import { changePassword, getProfile, updateProfile } from "../services/userService";
 import { Ticket } from "../ticket/Ticket";
@@ -211,7 +211,9 @@ export function Profile() {
           if (!p.old || noPass(p.new)) return;
           setOk("");
           b.send(async () => {
-            await changePassword({ currentPassword: p.old, newPassword: p.new });
+            const fresh = await changePassword({ currentPassword: p.old, newPassword: p.new });
+            /* All older logins stop now, also the one of this browser. */
+            saveTokens(fresh);
             setP({ old: "", new: "" });
             setOk("password");
           }, "We could not change the password.");

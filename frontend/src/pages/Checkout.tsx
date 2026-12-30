@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { eventPath, leftOf, longDate, photoOf, rupeeSum, typeName, useEvent } from "../lib/events";
+import { mailGuess } from "../lib/mailGuess";
+import { addOrder, waiting } from "../lib/orders";
 import { errorText, useUser } from "../lib/session";
 import { createCheckoutSession } from "../services/paymentService";
 import { Blank, Empty, Notice, Text, useTitle } from "../ui/kit";
 import { SampleNote } from "../ui/Layout";
+import Photo from "../ui/Photo";
 
 const isMail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
@@ -13,11 +17,19 @@ export default function Checkout() {
   const [q] = useSearchParams();
   const { event: e, sample, loading, missing } = useEvent(q.get("eventId") ?? "");
   const user = useUser();
+  const client = useQueryClient();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  /* "Back" on the payment page shows this page as it was, with a button that still waits. Wake it up. */
+  useEffect(() => {
+    const awake = (ev: PageTransitionEvent) => ev.persisted && setBusy(false);
+    addEventListener("pageshow", awake);
+    return () => removeEventListener("pageshow", awake);
+  }, []);
 
   if (loading) return <div className="wrap py-16"><Blank n={2} /></div>;
   /* The address keeps the order: t=regular:2,vip:1 */
@@ -34,6 +46,8 @@ export default function Checkout() {
   const many = order.reduce((n, t) => n + t.count, 0);
   const bad = { name: name.trim().length < 2 ? "Write your name" : "", email: isMail(email) ? "" : "Write an email like name@example.com" };
 
+  const guess = mailGuess(email);
+
   const pay = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setTried(true);
@@ -42,10 +56,14 @@ export default function Checkout() {
     if (sample) return setError("This is an example event, so you cannot buy a ticket for it.");
     setBusy(true);
     try {
-      const { url } = await createCheckoutSession(e._id, order.map((t) => ({ type: t.type, quantity: t.count })), { name: name.trim(), email: email.trim() });
+      const { id, url } = await createCheckoutSession(e._id, order.map((t) => ({ type: t.type, quantity: t.count })), { name: name.trim(), email: email.trim() }, waiting.get()?.id);
+      if (!user) addOrder({ id, email: email.trim().toLowerCase() });
+      if (total) waiting.set({ id, back: `/checkout?${q}` });
       window.location.assign(url);
     } catch (err) {
       setError(errorText(err, "We could not start the payment. Nothing was paid. Please try again."));
+      /* The number of tickets that are left may be different now. */
+      if ((err as { response?: { status?: number } }).response?.status === 409) client.invalidateQueries({ queryKey: ["event"] });
       setBusy(false);
     }
   };
@@ -64,17 +82,17 @@ export default function Checkout() {
         <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1fr_440px] lg:gap-16">
           <form onSubmit={pay} noValidate className="max-w-[520px] space-y-4">
             <h1 className="t-huge">Who is coming?</h1>
-            {q.get("stopped") && <Notice>You stopped the payment. Nothing was paid.</Notice>}
             <Text label="Your name" autoComplete="name" value={name} onChange={setName} error={tried ? bad.name : ""} />
             <Text label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} error={tried ? bad.email : ""}
-              hint={user ? "" : "Later, make an account with this email and your tickets are there."} />
+              hint="Your tickets belong to this email, so check it well." />
+            {guess && <p className="text-[15px]" role="status">Did you mean <button type="button" className="link min-h-11 font-bold" onClick={() => setEmail(guess)}>{guess}</button>?</p>}
             {error && <Notice bad>{error}</Notice>}
             <button className="btn w-full" disabled={busy}>{busy ? "One moment" : total ? `Pay ${rupeeSum(total)}` : `Get ${many === 1 ? "my free ticket" : "my free tickets"}`}</button>
-            {total > 0 && <p className="text-[14px] text-soft">You pay on the safe page of Stripe. We never see your card number.</p>}
+            {total > 0 && <p className="text-[14px] text-soft">You pay on the safe page of Stripe. We keep your tickets for 30 minutes while you pay, and never see your card number.</p>}
           </form>
           <aside aria-label="Your order" className="stub order-first lg:order-none">
             <div className="flex gap-4">
-              {photoOf(e) && <img src={photoOf(e)} alt="" className="size-[84px] shrink-0 rounded-sm object-cover" />}
+              {photoOf(e) && <Photo src={photoOf(e)} sizes="84px" className="size-[84px] shrink-0 rounded-sm object-cover" />}
               <div><h2 className="t-mid">{e.title}</h2><p className="mt-1 text-[15px]">{longDate(e.startDate)}, {e.startTime}<br />{e.venue.name}, {e.venue.city}</p></div>
             </div>
             <dl className="mt-4 border-t border-ink/20 pt-2">

@@ -7,6 +7,10 @@ export type Bought = {
   type: string;
   price: number;
   status: "active" | "used" | "cancelled" | "refunded";
+  /** The number on the ticket. Tickets from before it have none. */
+  code?: string;
+  user?: string | null;
+  payment?: { amount: number; status: string; emailedAt?: string };
   qrCode: string;
   seatNumber?: string;
   createdAt: string;
@@ -15,6 +19,9 @@ export type Bought = {
 
 export const mine = async () => (await axiosInstance.get<Bought[]>("/payments/tickets")).data;
 export const bySession = async (id: string) => (await axiosInstance.get<Bought[]>(`/payments/tickets/session/${encodeURIComponent(id)}`)).data;
+
+export const showCode = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`;
+export const numberOf = (t: Bought) => (t.code ? showCode(t.code) : t._id.slice(-6).toUpperCase());
 
 export function boughtFace(t: Bought): TicketFace {
   const e = t.event;
@@ -27,11 +34,11 @@ export function boughtFace(t: Bought): TicketFace {
     place: "City",
     hall: e?.venue?.city ?? "",
     price: typeName(t.type),
-    note: `${rupees(t.price)}, no. ${t._id.slice(-6).toUpperCase()}`,
+    note: `${rupees(t.price)}, ${numberOf(t)}`,
     qr: t.qrCode,
     tone: t.type === "vip" || t.type === "premium" ? "paper" : "red",
   };
 }
 
 export const isOver = (t: Bought) => !!t.event && new Date(t.event.endDate).getTime() + 864e5 < Date.now();
-export const fileName = (t: Bought) => `ticket-${(t.event?.title ?? "event").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${t._id.slice(-6)}`;
+export const fileName = (t: Bought) => `ticket-${(t.event?.title ?? "event").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${numberOf(t).toLowerCase()}`;

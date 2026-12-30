@@ -171,18 +171,14 @@ eventRequestSchema.index({ status: 1, createdAt: -1 });
 eventRequestSchema.index({ requestedBy: 1 });
 
 // Middleware to validate end time is after start time
-eventRequestSchema.pre('save', function(next) {
-  if (this.startTime && this.endTime) {
-    const [startHour, startMin] = this.startTime.split(':').map(Number);
-    const [endHour, endMin] = this.endTime.split(':').map(Number);
-    const startMinutes = startHour * 60 + startMin;
-    const endMinutes = endHour * 60 + endMin;
-    
-    if (endMinutes <= startMinutes) {
-      return next(new Error('End time must be after start time'));
-    }
+eventRequestSchema.pre('save', function () {
+  // An event may go past midnight, but then it needs the next day as its last day
+  const minutes = (t) => t.split(":").reduce((h, m) => h * 60 + Number(m), 0);
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  if (this.startTime && this.endTime && this.startDate && this.endDate) {
+    if (day(this.endDate) < day(this.startDate)) throw new Error("End time must be after start time: the last day is before the first day");
+    if (day(this.endDate) === day(this.startDate) && minutes(this.endTime) <= minutes(this.startTime)) throw new Error("End time must be after start time");
   }
-  next();
 });
 
 export default mongoose.model("EventRequest", eventRequestSchema);

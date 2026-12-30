@@ -34,7 +34,7 @@ try {
   let added = 0;
   for (const { slug, category, inDays, photo, ...rest } of list) {
     if (await Event.exists({ slug })) continue;
-    const kind = await Category.findOneAndUpdate({ name: category }, { $setOnInsert: { name: category } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    const kind = await Category.findOneAndUpdate({ name: category }, { $setOnInsert: { name: category } }, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true });
     await Event.create({ ...rest, slug, category: kind._id, startDate: day(inDays), endDate: day(inDays), images: [`${site}${photo}`], eventManager: admin._id, approvedBy: admin._id });
     added++;
   }

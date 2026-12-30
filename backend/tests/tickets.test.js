@@ -3,6 +3,7 @@
  *   MONGODB_TEST_URL="mongodb://127.0.0.1:27017/eventifyx_test?replicaSet=rs0" npm test
  */
 import assert from "node:assert/strict";
+import net from "node:net";
 import { after, before, test } from "node:test";
 
 const url = process.env.MONGODB_TEST_URL;
@@ -16,6 +17,9 @@ const { default: Stripe } = await import("stripe");
 const { default: jwt } = await import("jsonwebtoken");
 const { default: app } = await import("../utils/app.js");
 const [User, Event, Category, Payment, Ticket] = await Promise.all(["User", "Event", "Category", "payment", "Ticket"].map(async (m) => (await import(`../models/${m}.js`)).default));
+const { stripe } = await import("../config/stripe.js");
+const { completePayment, cleanupExpiredReservations, retryRefunds } = await import("../services/booking.js");
+const { sendReminders } = await import("../utils/eventScheduler.js");
 const { statusAt } = await import("../utils/eventScheduler.js");
 
 const api = request(app);
@@ -28,10 +32,57 @@ const makeEvent = (x = {}) =>
     venue: { name: "Hall", address: "Street 1", city: "Pune (West)", state: "MH", capacity: 50 },
     ticketPricing: [{ type: "regular", price: 500, quantity: 10 }, { type: "vip", price: 900, quantity: 2 }], eventManager: host._id, approvedBy: admin._id, ...x,
   });
-const buy = (event, tickets, u) => api.post("/api/payments/create-checkout-session").set(u ? bearer(u) : {}).send({ eventId: event._id, tickets, buyerDetails: { name: "Asha", email: "Asha@Example.com" } });
+let buyers = 0;
+const buy = (event, tickets, u) => api.post("/api/payments/create-checkout-session").set("X-Forwarded-For", `10.0.0.${++buyers}`).set(u ? bearer(u) : {}).send({ eventId: event._id, tickets, buyerDetails: { name: "Asha", email: "Asha@Example.com" } });
 const hook = (session, id = "evt_1") => {
   const body = JSON.stringify({ id, object: "event", type: "checkout.session.completed", data: { object: { payment_status: "paid", payment_intent: null, ...session } } });
   return api.post("/api/payments/webhook").set("Content-Type", "application/json").set("stripe-signature", Stripe.webhooks.generateTestHeaderString({ payload: body, secret: "whsec_test" })).send(body);
+};
+
+/* A Stripe that only remembers what we asked it */
+const shop = { made: [], ended: [], refunds: [], refundFails: false };
+stripe.checkout.sessions.create = async (x) => (shop.made.push(x), { id: `cs_fake_${shop.made.length}`, url: "http://stripe.test/pay" });
+stripe.checkout.sessions.expire = async (id) => shop.ended.push(id);
+stripe.checkout.sessions.retrieve = async (id) => ({ id, payment_status: "unpaid" });
+stripe.paymentIntents.retrieve = async () => ({});
+stripe.refunds.create = async (x, o) => {
+  if (shop.refundFails) throw new Error("Stripe is away");
+  shop.refunds.push([x.payment_intent, o.idempotencyKey]);
+  return { id: `re_${shop.refunds.length}` };
+};
+
+/* A small mail server on this computer */
+const inbox = [];
+const post = net.createServer((c) => {
+  let mail = null;
+  c.write("220 test\r\n");
+  c.on("error", () => {});
+  c.on("data", (d) => {
+    const s = d.toString();
+    if (mail !== null) {
+      mail += s;
+      if (/\r\n\.\r\n$/.test(mail)) (inbox.push(mail), (mail = null), c.write("250 ok\r\n"));
+    } else if (/^EHLO/i.test(s)) c.write("250-test\r\n250 AUTH PLAIN\r\n");
+    else if (/^AUTH/i.test(s)) c.write("235 ok\r\n");
+    else if (/^DATA/i.test(s)) ((mail = ""), c.write("354 go\r\n"));
+    else if (/^QUIT/i.test(s)) c.end("221 bye\r\n");
+    else c.write("250 ok\r\n");
+  });
+});
+const withMail = async (work) => {
+  await new Promise((r) => post.listen(0, "127.0.0.1", r));
+  Object.assign(process.env, { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(post.address().port), SMTP_USER: "tickets@site.test", SMTP_PASS: "test" });
+  try {
+    await work();
+  } finally {
+    for (const k of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"]) delete process.env[k];
+    await new Promise((r) => post.close(r));
+  }
+};
+const letterTo = async (n) => {
+  for (let i = 0; i < 100 && inbox.length < n; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(inbox.length, n);
+  return inbox.at(-1);
 };
 
 before(async () => {
@@ -159,4 +210,152 @@ test("events start and end in the time of India", () => {
   assert.equal(statusAt(e, new Date("2027-01-05T13:00:00Z")), "upcoming");
   assert.equal(statusAt(e, new Date("2027-01-05T13:31:00Z")), "ongoing");
   assert.equal(statusAt(e, new Date("2027-01-05T16:31:00Z")), "completed");
+});
+
+test("two buyers cannot pay for the same last ticket", { skip }, async () => {
+  const event = await makeEvent({ ticketPricing: [{ type: "vip", price: 900, quantity: 1 }] });
+  const both = await Promise.all([1, 2, 3, 4].map(() => buy(event, [{ type: "vip", quantity: 1 }])));
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409, 409, 409]);
+  assert.match(both.find((r) => r.status === 409).body.message, /Somebody is paying for the last VIP tickets/);
+  assert.ok(shop.made.at(-1).expires_at * 1000 - Date.now() >= 30 * 60_000, "Stripe wants 30 minutes or more");
+
+  const first = both.find((r) => r.status === 200).body.id;
+  const again = await api.post("/api/payments/create-checkout-session").send({ eventId: event._id, tickets: [{ type: "vip", quantity: 1 }], buyerDetails: { name: "Asha", email: "asha@test.dev" }, instead: first });
+  assert.equal(again.status, 200, "your own first order does not block you");
+  assert.deepEqual(shop.ended.at(-1), first);
+  assert.equal((await api.post(`/api/payments/session/${again.body.id}/release`)).body.released, true);
+  assert.equal((await api.post(`/api/payments/session/${again.body.id}/release`)).body.released, false);
+
+  const third = (await buy(event, [{ type: "vip", quantity: 1 }])).body.id;
+  await Payment.updateOne({ stripeSessionId: third }, { holdUntil: new Date(Date.now() - 1000) });
+  assert.equal((await buy(event, [{ type: "vip", quantity: 1 }])).status, 200, "a hold ends by itself");
+  await cleanupExpiredReservations();
+  assert.equal((await Payment.findOne({ stripeSessionId: third })).status, "expired");
+});
+
+test("a paid order cannot be released", { skip }, async () => {
+  const event = await makeEvent();
+  const { id } = (await buy(event, [{ type: "regular", quantity: 1 }])).body;
+  assert.equal((await hook({ id }, "evt_paid")).status, 200);
+  const stop = (await api.post(`/api/payments/session/${id}/release`)).body;
+  assert.deepEqual([stop.released, stop.paid], [false, true]);
+  assert.equal(await Ticket.countDocuments({ event: event._id, status: "active" }), 1);
+});
+
+test("a cancelled event gives the money back, one time, and tries again when Stripe is away", { skip }, async () => {
+  const event = await makeEvent();
+  const ids = [];
+  for (const n of [1, 2]) {
+    const { id } = (await buy(event, [{ type: "regular", quantity: n }])).body;
+    await hook({ id, payment_intent: `pi_${n}` }, `evt_c${n}`);
+    ids.push(id);
+  }
+  const late = (await buy(event, [{ type: "vip", quantity: 1 }])).body.id;
+  assert.equal((await api.patch(`/api/events/${event._id}/cancel`).set(bearer(other)).send({})).status, 400);
+  assert.equal((await api.patch(`/api/events/admin/${event._id}/soft-delete?force=true`).set(bearer(admin))).status, 400, "removing would forget the buyers");
+
+  shop.refundFails = true;
+  const res = await api.patch(`/api/events/${event._id}/cancel`).set(bearer(host)).send({ reason: "The hall is closed" });
+  assert.deepEqual([res.status, res.body.data.refunded, res.body.data.waiting], [200, 0, 2]);
+  assert.equal(await Ticket.countDocuments({ event: event._id, status: "active" }), 0);
+  shop.refundFails = false;
+  await retryRefunds();
+  await retryRefunds();
+  assert.deepEqual(shop.refunds.map((r) => r[0]).sort(), ["pi_1", "pi_2"]);
+  assert.equal(await Ticket.countDocuments({ event: event._id, status: "refunded" }), 3);
+  assert.equal((await Event.findById(event._id)).totalRevenue, 0);
+  assert.equal((await Payment.findOne({ stripeSessionId: late })).status, "cancelled");
+
+  await Payment.updateOne({ stripeSessionId: late }, { status: "expired" });
+  await completePayment(late, { paymentIntentId: "pi_late" });
+  assert.equal((await Payment.findOne({ stripeSessionId: late })).status, "refunded", "paid in the last second");
+});
+
+test("the door lets each ticket in one time", { skip }, async () => {
+  const event = await makeEvent({ ticketPricing: [{ type: "regular", price: 0, quantity: 5 }] });
+  const { id } = (await buy(event, [{ type: "regular", quantity: 2 }])).body;
+  const [a, b] = (await api.get(`/api/payments/tickets/session/${id}`)).body;
+  assert.match(a.code, /^[2-9A-HJ-NP-Z]{8}$/);
+  const door = (code, u = host, e = event) => api.post(`/api/events/${e._id}/check-in`).set(bearer(u)).send({ code });
+  assert.equal((await door(a.code, other)).status, 404);
+  assert.equal((await door(a.code, await User.create({ name: "Visitor", email: "visitor@test.dev", password: "secret1" }))).status, 403);
+  const scans = await Promise.all([door(a.code), door(a.code)]);
+  assert.deepEqual(scans.map((r) => r.body.data.result).sort(), ["ok", "used"]);
+  assert.equal(scans[0].body.data.ticket.name, "Asha");
+  assert.equal((await door(`${b.code.slice(0, 4)}-${b.code.slice(4)}`.toLowerCase(), admin)).body.data.result, "ok");
+  assert.equal((await door("HELLO")).body.data.result, "unknown");
+  assert.equal((await door({ $ne: null })).body.data.result, "unknown");
+  assert.equal((await door(a.code, host, await makeEvent())).body.data.result, "other");
+  assert.equal((await api.get(`/api/events/${event._id}/guests`).set(bearer(host))).body.data.inside, 2);
+  assert.equal((await api.delete(`/api/events/${event._id}/check-in/${a._id}`).set(bearer(host))).status, 200);
+  assert.equal((await api.get(`/api/events/${event._id}/guests`).set(bearer(host))).body.data.inside, 1);
+  await Ticket.updateOne({ _id: a._id }, { $unset: { code: 1 }, $set: { metadata: { ticketId: "old_regular_1" } } });
+  assert.equal((await door(JSON.stringify({ ticketId: "old_regular_1", type: "regular" }))).body.data.result, "ok", "older tickets still work");
+});
+
+test("an account with the email of a guest does not get the tickets of this guest", { skip }, async () => {
+  const event = await makeEvent({ ticketPricing: [{ type: "regular", price: 0, quantity: 5 }] });
+  const { id } = (await buy(event, [{ type: "regular", quantity: 1 }])).body;
+  const thief = (await api.post("/api/auth/register").send({ name: "Thief", email: "asha@example.com", password: "secret1" })).body.accessToken;
+  const as = { Authorization: `Bearer ${thief}` };
+  assert.equal((await api.get("/api/payments/tickets").set(as)).body.length, 0);
+  const mine = () => api.get("/api/payments/tickets").set(bearer(guest));
+  const had = (await mine()).body.length;
+  assert.equal((await api.post(`/api/payments/tickets/session/${id}/claim`).set(bearer(guest))).status, 200);
+  assert.equal((await mine()).body.length, had + 1);
+  assert.equal((await api.post(`/api/payments/tickets/session/${id}/claim`).set(as)).status, 404);
+  assert.doesNotMatch(JSON.stringify((await api.get(`/api/payments/tickets/session/${id}`)).body), /example\.com|test\.dev/);
+});
+
+test("a new password stops all older logins", { skip }, async () => {
+  const u = await User.create({ name: "Mira", email: "mira@test.dev", password: "secret1" });
+  const old = { Authorization: `Bearer ${jwt.sign({ id: u._id, iat: Math.floor(Date.now() / 1000) - 60 }, "test")}` };
+  assert.equal((await api.get("/api/users/me").set(old)).status, 200);
+  const res = await api.patch("/api/users/me/change-password").set(old).send({ currentPassword: "secret1", newPassword: "secret2" });
+  assert.equal((await api.get("/api/users/me").set(old)).status, 401);
+  assert.equal((await api.get("/api/users/me").set({ Authorization: `Bearer ${res.body.accessToken}` })).status, 200);
+  assert.equal((await api.post("/api/auth/refresh").send({ refreshToken: res.body.refreshToken })).status, 200);
+  assert.equal((await api.post("/api/auth/refresh").send({ refreshToken: jwt.sign({ id: u._id, iat: 1000 }, "test2", { expiresIn: "99y" }) })).status, 401);
+});
+
+test("an event may end after midnight on the next day", { skip }, async () => {
+  const next = new Date(soon.getTime() + 864e5);
+  assert.equal((await makeEvent({ startTime: "21:00", endTime: "02:00", endDate: next })).endTime, "02:00");
+  await assert.rejects(makeEvent({ startTime: "21:00", endTime: "02:00" }), /End time/);
+});
+
+test("buyers get their tickets, news and a reminder by email", { skip }, () =>
+  withMail(async () => {
+    const event = await makeEvent({ title: "Mail <night>", startDate: new Date(Date.now() + 864e5), endDate: new Date(Date.now() + 864e5), ticketPricing: [{ type: "regular", price: 0, quantity: 5 }] });
+    const { id } = (await buy(event, [{ type: "regular", quantity: 1 }])).body;
+    const ticket = await letterTo(1);
+    assert.match(ticket, /To: asha@example\.com/);
+    assert.match(ticket, /Content-Id: <ticket0>/i);
+    assert.match(ticket, /Mail &#60;night&#62;/, "titles cannot put HTML into the email");
+
+    await api.put(`/api/events/${event._id}`).set(bearer(host)).send({ startTime: "18:00" });
+    assert.match(await letterTo(2), /new day, time or place/);
+    await api.put(`/api/events/${event._id}`).set(bearer(host)).send({ minAge: 12 });
+
+    await Payment.updateOne({ stripeSessionId: id }, { completedAt: new Date(Date.now() - 3 * 864e5) });
+    await sendReminders();
+    await sendReminders();
+    assert.match(await letterTo(3), /Subject: Tomorrow:/);
+
+    assert.equal((await api.post("/api/payments/tickets/send").send({ email: "ASHA@example.com" })).status, 200);
+    assert.match((await letterTo(4)).replace(/=\r\n/g, ""), /Your tickets on EventifyX[\s\S]*<a href=3D"http:\/\/site\.test\/checkout-success\?session_id=3Dfree_[\w-]+"/);
+    assert.equal((await api.post("/api/payments/tickets/send").send({ email: "nobody@example.com" })).status, 200);
+
+    await api.patch(`/api/events/${event._id}/cancel`).set(bearer(admin)).send({ reason: "Rain" });
+    assert.match(await letterTo(5), /is cancelled/);
+    assert.match(inbox.at(-1), /Rain/);
+  }));
+
+test("other websites cannot use the API from a browser", async () => {
+  const from = async (origin) => (await api.get("/health").set("Origin", origin)).headers["access-control-allow-origin"];
+  assert.equal(await from("https://localhost.evil.com"), undefined);
+  assert.equal(await from("https://other-site.vercel.app"), undefined);
+  assert.equal(await from("https://eventify-x-wqka.vercel.app"), "https://eventify-x-wqka.vercel.app");
+  assert.equal(await from("http://localhost:5175"), "http://localhost:5175");
+  assert.equal((await api.get("/api/nothing")).status, 404);
 });

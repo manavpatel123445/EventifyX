@@ -61,6 +61,10 @@ const userSchema = new mongoose.Schema(
       enum: ["active", "blocked"],
       default: "active",
     },
+    // Logins from before this moment do not work any more
+    passwordChangedAt: {
+      type: Date,
+    },
     lastLogin: {
       type: Date,
     },
@@ -75,12 +79,18 @@ const userSchema = new mongoose.Schema(
 );
 
 // 🔑 Hash password before saving
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next(); // only hash if changed
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return; // only hash if changed
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
+  // The time in a login token has no milliseconds, so go down to the full second
+  if (!this.isNew) this.passwordChangedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
 });
+
+// A login token from before the last password change is not good any more
+userSchema.methods.isOldToken = function (issuedAt) {
+  return Boolean(this.passwordChangedAt) && issuedAt * 1000 < this.passwordChangedAt.getTime();
+};
 
 // 🔑 Method to compare passwords
 userSchema.methods.matchPassword = async function (enteredPassword) {

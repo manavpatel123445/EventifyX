@@ -4,6 +4,7 @@ import { toggleSaved, useSaved } from "../lib/saved";
 import { useUser } from "../lib/session";
 import { Icon } from "./Icon";
 import { nth } from "./kit";
+import Photo from "./Photo";
 
 const part = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString("en-GB", o);
 
@@ -35,7 +36,7 @@ export default function Poster({ event: e, i = 0 }: { event: Event; i?: number }
     <article className="poster" style={nth(i)}>
       <Link to={eventPath(e)} aria-label={`${e.title}, ${longDate(e.startDate)}, ${e.startTime}, ${e.venue.city}, ${rupees(low)}${note ? `, ${note}` : ""}`}>
         <div className="poster-photo">
-          {photoOf(e) ? <img src={photoOf(e)} alt="" loading="lazy" className={isSoldOut(e) ? "grayscale" : ""} /> : <span className="t-print">{categoryOf(e)}</span>}
+          {photoOf(e) ? <Photo src={photoOf(e)} sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw" first={i < 2} className={isSoldOut(e) ? "grayscale" : ""} /> : <span className="t-print">{categoryOf(e)}</span>}
           {note && <em>{note}</em>}
         </div>
         <div className="poster-stub">

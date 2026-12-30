@@ -3,8 +3,19 @@ import EventRequest from "../models/EventRequest.js";
 import User from "../models/User.js"; 
 import Category from "../models/Category.js"; 
 import mongoose from "mongoose";
+import Payment from "../models/payment.js";
+import { refundEvent } from "../services/booking.js";
+import { answerLetter, changeLetter } from "../utils/letters.js";
+import { canSendMail, trySend } from "../utils/mail.js";
 import { cacheService } from "../services/cache.service.js";
 import { CACHE_PREFIX } from "../constants/cache.constants.js";
+
+/** Tell all buyers when the day, the time or the place is new. */
+const whenAndWhere = (e) => JSON.stringify([e.startDate, e.endDate, e.startTime, e.endTime, e.venue.name, e.venue.address, e.venue.city]);
+const writeToBuyers = async (event) => {
+  if (!canSendMail()) return;
+  for (const payment of await Payment.find({ event: event._id, status: "succeeded" })) await trySend(changeLetter(payment, event));
+};
 
 // 📝 Create Event Request (User submits request to admin)
 export const createEventRequest = async (req, res) => {
@@ -212,6 +223,8 @@ export const approveEventRequest = async (req, res) => {
 
     await eventRequest.save();
 
+    void trySend(answerLetter({ title: eventRequest.title, adminNotes: eventRequest.adminNotes, requestedBy: user }, true, approvedEvent.slug));
+
     // Populate response data
     await approvedEvent.populate([
       { path: "eventManager", select: "name email" },
@@ -294,6 +307,7 @@ export const rejectEventRequest = async (req, res) => {
       { path: "requestedBy", select: "name email" },
       { path: "reviewedBy", select: "name" }
     ]);
+    void trySend(answerLetter(eventRequest, false));
 
     res.status(200).json({
       success: true,
@@ -470,7 +484,7 @@ export const getMyManagedEvents = async (req, res) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
     
-    const filter = { eventManager: req.user._id };
+    const filter = { eventManager: req.user._id, isDeleted: false };
     if (status) filter.status = status;
 
     const events = await Event.find(filter)
@@ -582,9 +596,11 @@ export const updateEvent = async (req, res) => {
       updates.ticketPricing = next;
     }
 
+    const before = whenAndWhere(event);
     // save() also checks the start and end time; findByIdAndUpdate does not
     event.set(updates);
     await event.save();
+    if (whenAndWhere(event) !== before) writeToBuyers(event).catch((e) => console.error("Change email:", e.message));
     const updatedEvent = await event.populate([
       { path: "eventManager", select: "name email" },
       { path: "category", select: "name" }
@@ -608,50 +624,29 @@ export const updateEvent = async (req, res) => {
   }
 };
 
-// 🗑️ Cancel Event (Event Manager only - their own events)
+// 🗑️ Cancel Event (its host, or an admin). All buyers get their money back.
 export const cancelEvent = async (req, res) => {
   try {
     const { eventId } = req.params;
-    const { reason } = req.body;
-    
-    const event = await Event.findOne({ 
-      _id: eventId, 
-      eventManager: req.user._id 
-    });
+    const reason = String(req.body?.reason || "").trim().slice(0, 300);
+    if (!mongoose.isValidObjectId(eventId)) return res.status(404).json({ success: false, message: "Event not found" });
 
-    if (!event) {
-      return res.status(404).json({
-        success: false,
-        message: "Event not found or you don't have permission to cancel this event"
-      });
-    }
+    const event = await Event.findOneAndUpdate(
+      { _id: eventId, isDeleted: false, status: "upcoming", ...(req.user.role === "admin" ? {} : { eventManager: req.user._id }) },
+      { $set: { status: "cancelled", ...(reason ? { cancelReason: reason } : {}) } },
+      { returnDocument: "after" }
+    );
+    if (!event) return res.status(400).json({ success: false, message: "You can only cancel your own events, before they start" });
 
-    if (event.status !== "upcoming") {
-      return res.status(400).json({
-        success: false,
-        message: "Can only cancel upcoming events"
-      });
-    }
-
-    event.status = "cancelled";
-    // You might want to add a cancellation reason field to the schema
-    await event.save();
-    
-    // Invalidate events cache
-    await cacheService.delByPattern(`app:*:v1:${CACHE_PREFIX.EVENTS}:*`);
-
+    const { refunded, waiting } = await refundEvent(event);
     res.status(200).json({
       success: true,
-      message: "Event cancelled successfully",
-      data: event
+      message: waiting ? `Event cancelled. ${refunded} orders are paid back, and we try ${waiting} more again soon.` : "Event cancelled successfully",
+      data: { event, refunded, waiting },
     });
-
   } catch (error) {
     console.error("Cancel event error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to cancel event"
-    });
+    res.status(500).json({ success: false, message: "Failed to cancel event" });
   }
 };
 
@@ -759,6 +754,12 @@ export const softDeleteEvent = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Only completed or cancelled events can be deleted. Pass force=true to override.',
+      });
+    }
+    if (["upcoming", "ongoing"].includes(event.status) && event.ticketPricing.some((t) => t.sold > 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'People have tickets for this event. Cancel it first, so that they get their money back.',
       });
     }
     if (event.isDeleted) {

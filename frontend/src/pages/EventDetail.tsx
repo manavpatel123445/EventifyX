@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { categoryOf, dayKey, isSoldOut, leftOf, longDate, lowestPrice, photoOf, rupees, rupeeSum, typeName, useEvent, useEvents } from "../lib/events";
+import { categoryOf, dayKey, isSoldOut, leftOf, longDate, lowestPrice, photoOf, rupees, rupeeSum, typeName, useEvent, useEvents, type Event } from "../lib/events";
 import { Icon } from "../ui/Icon";
 import { Blank, Empty, Notice, useTitle } from "../ui/kit";
 import { SampleNote } from "../ui/Layout";
+import Photo from "../ui/Photo";
 import Poster, { Heart, manyPrices } from "../ui/Poster";
 
 const MOST = 12;
@@ -13,6 +14,19 @@ function lengthOf(a: string, b: string) {
   const n = min(b) - min(a);
   const h = Math.floor(n / 60);
   return [h && `${h} ${h === 1 ? "hour" : "hours"}`, n % 60 && `${n % 60} minutes`].filter(Boolean).join(" ");
+}
+
+/** Facts for search engines, so that the event can show in their event lists. */
+function Facts({ e }: { e: Event }) {
+  const day = (d: string, t: string) => `${dayKey(d)}T${t}:00+05:30`;
+  const facts = {
+    "@context": "https://schema.org", "@type": "Event", name: e.title, description: e.description, image: e.images,
+    startDate: day(e.startDate, e.startTime), endDate: day(e.endDate, e.endTime),
+    eventStatus: `https://schema.org/Event${e.status === "cancelled" ? "Cancelled" : "Scheduled"}`,
+    location: { "@type": "Place", name: e.venue.name, address: { "@type": "PostalAddress", streetAddress: e.venue.address, addressLocality: e.venue.city, addressRegion: e.venue.state, addressCountry: "IN" } },
+    offers: e.ticketPricing.map((t) => ({ "@type": "Offer", name: typeName(t.type), price: t.price, priceCurrency: "INR", url: location.href, availability: `https://schema.org/${leftOf(t) ? "InStock" : "SoldOut"}` })),
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(facts).replace(/</g, "\\u003c") }} />;
 }
 
 function Share({ title }: { title: string }) {
@@ -78,7 +92,7 @@ function OneEvent({ id }: { id: string }) {
 
   return (
     <>
-      {sample && <SampleNote />}
+      {sample ? <SampleNote /> : <Facts e={e} />}
       <article className="wrap pb-28 pt-4 md:pb-16 md:pt-5">
         <nav aria-label="Where you are" className="mb-3 text-[14px] text-soft">
           <Link className="inline-flex min-h-8 items-center hover:underline" to="/events">Events</Link><span className="mx-2">/</span><Link className="inline-flex min-h-8 items-center hover:underline" to={`/events?kind=${encodeURIComponent(kind)}`}>{kind}</Link>
@@ -90,7 +104,7 @@ function OneEvent({ id }: { id: string }) {
 
         <div className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_372px] lg:gap-10">
           <div className="relative aspect-[16/9] overflow-hidden rounded-sm bg-red lg:col-start-1">
-            {photoOf(e) ? <img src={photoOf(e)} alt="" className="size-full object-cover" /> : <span className="t-print grid size-full place-items-center text-[3rem]">{kind}</span>}
+            {photoOf(e) ? <Photo first src={photoOf(e)} sizes="(min-width: 1024px) 860px, 100vw" className="size-full object-cover" /> : <span className="t-print grid size-full place-items-center text-[3rem]">{kind}</span>}
           </div>
 
           <aside aria-label="Tickets" className="lg:sticky lg:top-[78px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -159,7 +173,8 @@ function OneEvent({ id }: { id: string }) {
             <section>
               <h2 className="t-mid mb-2">Questions</h2>
               {[
-                ["How do I get my ticket?", "It is on the screen after you pay. You can save it as a picture. With an account, it is also on My tickets."],
+                ["How do I get my ticket?", "It is on the screen after you pay. You can save it as a picture. It is also on My tickets, and you do not need an account for that."],
+                ["What if the event is cancelled?", "You get all your money back on the card that you paid with."],
                 ["Is there an extra fee?", "No. You pay the price of the ticket and nothing more."],
                 ["Do I need an account?", "No. Your name and email are enough."],
               ].map(([q, a]) => (

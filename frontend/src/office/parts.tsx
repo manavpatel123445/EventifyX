@@ -56,7 +56,7 @@ export function Numbers({ list }: { list: [string, string | number][] }) {
 
 const WORDS: Record<string, string> = {
   upcoming: "Coming", ongoing: "Now", completed: "Over", cancelled: "Cancelled", pending: "Waiting", approved: "Accepted", rejected: "Not accepted",
-  succeeded: "Paid", reserved: "Started", expired: "Not paid", failed: "Failed", refunded: "Money back", active: "Active", blocked: "Blocked", inactive: "Not active", suspended: "Stopped",
+  succeeded: "Paid", reserved: "Started", expired: "Not paid", failed: "Failed", refunded: "Money back", refunding: "Money on the way", active: "Active", blocked: "Blocked", inactive: "Not active", suspended: "Stopped",
 };
 export function State({ s }: { s: string }) {
   const look = ["pending", "ongoing"].includes(s) ? "bg-red" : ["cancelled", "rejected", "blocked", "failed", "suspended"].includes(s) ? "bg-ink text-white" : "bg-table";

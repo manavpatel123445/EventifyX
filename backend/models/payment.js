@@ -43,12 +43,18 @@ const paymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "reserved", "succeeded", "failed", "refunded", "cancelled", "expired"],
+      enum: ["pending", "reserved", "succeeded", "failed", "refunding", "refunded", "cancelled", "expired"],
       default: "pending",
     },
     reservedAt: Date,
+    // Until this moment nobody else can buy these tickets
+    holdUntil: Date,
     completedAt: Date,
     expiredAt: Date,
+    refundId: String,
+    refundedAt: Date,
+    emailedAt: Date,
+    remindedAt: Date,
     receiptUrl: {
       type: String,
     },
@@ -61,7 +67,8 @@ const paymentSchema = new mongoose.Schema(
 
 // Performance Indexes
 paymentSchema.index({ user: 1, createdAt: -1 });
-paymentSchema.index({ event: 1 });
+paymentSchema.index({ event: 1, status: 1, holdUntil: 1 });
+paymentSchema.index({ "metadata.buyerDetails.email": 1 });
 paymentSchema.index({ status: 1 });
 
 export default mongoose.model("Payment", paymentSchema);

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import app from "./app.js";
 import { startEventScheduler } from "./eventScheduler.js";
 import { connectDB } from "../db.js";
@@ -6,8 +7,13 @@ import { connectDB } from "../db.js";
 const PORT = process.env.PORT || 3000;
 
 // Add graceful shutdown handling for production
-const gracefulShutdown = (signal) => {
+let running;
+const gracefulShutdown = async (signal) => {
   console.log(`🛑 Received ${signal}, shutting down gracefully...`);
+  // Finish the requests that are running, for example a payment, but wait 10 seconds at most
+  setTimeout(() => process.exit(0), 10000).unref();
+  await new Promise((done) => (running ? running.close(done) : done()));
+  await mongoose.disconnect().catch(() => {});
   process.exit(0);
 };
 
@@ -38,7 +44,7 @@ const startServer = async () => {
   }
 
   // Start listening immediately
-  const server = app.listen(PORT, () => {
+  running = app.listen(PORT, () => {
     console.log(`🚀 EventifyX Backend Server running on port ${PORT}`);
     console.log(`🌐 Environment: ${process.env.NODE_ENV || 'development'}`);
     console.log(`📊 Health check available at /health`);
@@ -56,7 +62,7 @@ const startServer = async () => {
     });
   connect();
   
-  return server;
+  return running;
 };
 
 const server = startServer();

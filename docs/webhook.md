@@ -15,3 +15,4 @@ router.post("/webhook", express.raw({ type: "application/json" }), verifyStripeW
 ## Handled Events
 
 - `checkout.session.completed`: Dispatches ticket generation, database logs creation, and ticket inventory modifications.
+- `checkout.session.expired`: Ends the hold, so other people can buy the tickets. Choose this event in the Stripe dashboard too.

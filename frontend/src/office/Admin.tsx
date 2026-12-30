@@ -10,6 +10,7 @@ import { approveEventRequest, getAllEventRequests, getAllEvents, rejectEventRequ
 import { Ticket } from "../ticket/Ticket";
 import type { User, UserRole } from "../types/user";
 import { Dialog, Field, Text, useTitle } from "../ui/kit";
+import CancelEvent from "./CancelEvent";
 import { Load, Numbers, Office, Pages, Sold, State, Table, useWork } from "./parts";
 
 export const AdminOffice = () => <Office links={[["/admin", "Overview"], ["/admin/requests", "Requests"], ["/admin/events", "Events"], ["/admin/users", "People"], ["/admin/categories", "Kinds"], ["/admin/revenue", "Money"], ["/admin/payments", "Payments"]]} />;
@@ -112,7 +113,9 @@ export function AdminEvents() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("all");
   const q = useQuery({ queryKey: ["admin-events", page, status], placeholderData: keepPreviousData, queryFn: async () => (await getAllEvents({ page, limit: 20, status, sortBy: "startDate", sortOrder: "desc" })).data as { events: Event[]; pagination: { pages: number } } });
-  const { busy, work, note } = useWork(useAgain("admin-events", "events"));
+  const again = useAgain("admin-events", "events");
+  const { busy, work, note } = useWork(again);
+  const [stop, setStop] = useState<Event | null>(null);
   const [gone, setGone] = useState<Event | null>(null);
   return (
     <>
@@ -128,15 +131,20 @@ export function AdminEvents() {
               <td className="whitespace-nowrap">{fullDate(e.startDate)}</td>
               <td><Sold sold={e.ticketPricing.reduce((n, t) => n + (t.sold ?? 0), 0)} all={e.ticketPricing.reduce((n, t) => n + t.quantity, 0)} /></td>
               <td><State s={e.status} /></td>
-              <td className="text-right"><button className="link min-h-11" onClick={() => setGone(e)}>Remove</button></td>
+              <td className="whitespace-nowrap text-right">
+                {(e.status === "upcoming" || e.status === "ongoing") && <Link className="link mr-4 inline-flex min-h-11 items-center" to={`/manager/door/${e._id}`} aria-label={`Door of ${e.title}`}>Door</Link>}
+                {e.status === "upcoming" && <button className="link mr-4 min-h-11" onClick={() => setStop(e)}>Cancel</button>}
+                <button className="link min-h-11" onClick={() => setGone(e)}>Remove</button>
+              </td>
             </tr>
           ))}
         </Table>
         <Pages page={page} pages={q.data?.pagination.pages ?? 1} go={setPage} />
       </Load>
+      {stop && <CancelEvent event={stop} onClose={() => setStop(null)} onDone={again} />}
       {gone && (
         <Dialog title={`Remove ${gone.title}?`} onClose={() => setGone(null)}>
-          <p>The event leaves the website. Tickets that people bought stay on their page.</p>
+          <p>The event leaves the website. When people have tickets for it, cancel it first, so that they get their money back.</p>
           <button className="btn btn-ink mt-7" disabled={!!busy} onClick={async () => { await work(gone._id, () => softDeleteEventAdmin(gone._id), `${gone.title} is removed.`); setGone(null); }}>Remove the event</button>
         </Dialog>
       )}

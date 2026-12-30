@@ -18,7 +18,7 @@ export default function Payments() {
         <div className="field"><label htmlFor="pe">Event</label><input id="pe" type="search" className="box" value={eventName} onChange={(e) => { setEventName(e.target.value); setPage(1); }} /></div>
         <div className="field"><label htmlFor="ps">State</label>
           <select id="ps" className="box" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">All</option><option value="succeeded">Paid</option><option value="reserved">Started</option><option value="expired">Not paid</option>
+            <option value="">All</option><option value="succeeded">Paid</option><option value="reserved">Started</option><option value="expired">Not paid</option><option value="refunding">Money on the way</option><option value="refunded">Money back</option>
           </select>
         </div>
       </div>

@@ -159,7 +159,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-svh flex-col">
       <Nav />
-      <main id="main" className="flex-1 overflow-x-clip"><Outlet /></main>
+      <main id="main" className="min-h-svh flex-1 overflow-x-clip"><Outlet /></main>
       <Footer />
     </div>
   );

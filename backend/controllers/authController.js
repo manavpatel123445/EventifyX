@@ -7,7 +7,7 @@ import { canSendMail, sendMail } from "../utils/mail.js";
 
 
 
-const generateAccessToken = (user) => {
+export const generateAccessToken = (user) => {
 	return jwt.sign(
 		{ id: user._id, role: user.role },
 		process.env.JWT_SECRET,
@@ -15,7 +15,7 @@ const generateAccessToken = (user) => {
 	);
 };
 
-const generateRefreshToken = (user) => {
+export const generateRefreshToken = (user) => {
 	const secret = process.env.JWT_REFRESH_SECRET;
 	if (!secret) throw new Error("JWT_REFRESH_SECRET must be set");
 	return jwt.sign(
@@ -115,17 +115,20 @@ export const refresh = async (req, res) => {
     const { refreshToken } = req.body;
     if (!refreshToken) return res.status(400).json({ success: false, message: "Refresh token required" });
 
-    jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, async (err, decoded) => {
-      if (err) return res.status(401).json({ success: false, message: "Invalid refresh token" });
+      let decoded;
+      try {
+        decoded = jwt.verify(String(refreshToken), process.env.JWT_REFRESH_SECRET);
+      } catch {
+        return res.status(401).json({ success: false, message: "Invalid refresh token" });
+      }
 
       const user = await User.findById(decoded.id);
-      if (!user || user.status === "blocked") {
+      if (!user || user.status === "blocked" || user.isOldToken(decoded.iat)) {
         return res.status(401).json({ success: false, message: "User not found or blocked" });
       }
 
       const accessToken = generateAccessToken(user);
       res.json({ success: true, accessToken });
-    });
   } catch (error) {
     console.error("Refresh error:", error);
     res.status(500).json({ success: false, message: "Server error" });
@@ -209,7 +212,7 @@ export const resetPassword = async (req, res) => {
 		const { resettoken } = req.params;
 		const { password } = req.body;
 		
-		if (!password) {
+		if (typeof password !== "string" || !password) {
 			return res.status(400).json({ 
 				success: false, 
 				message: "Password is required" 

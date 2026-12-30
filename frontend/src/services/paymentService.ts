@@ -57,13 +57,14 @@ export const createCheckoutSession = async (
   eventId: string,
   tickets: any[],
   buyerDetails: any,
-  selectedDate?: string
+  /** The order that this buyer started before and did not pay. */
+  instead?: string
 ) => {
   const { data } = await API.post("/payments/create-checkout-session", {
     eventId,
     tickets,
     buyerDetails,
-    selectedDate,
+    instead,
   });
   return data;
 };

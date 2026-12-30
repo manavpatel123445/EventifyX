@@ -32,6 +32,17 @@ const ticketSchema = new mongoose.Schema(
       enum: ["active", "used", "cancelled", "refunded"],
       default: "active",
     },
+    // The number on the ticket and in the QR code. The door reads it.
+    code: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    usedAt: Date,
+    usedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
     qrCode: {
       type: String,
     },

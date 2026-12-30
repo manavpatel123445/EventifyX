@@ -3,7 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import dotenv from "dotenv";
 import compression from "compression";
-import db from "../db.js";              
+import mongoose from "mongoose";
 
 import categoryRouter from "../routers/categoryRouters.js";
 import authRouter from "../routers/authRouters.js";
@@ -12,6 +12,7 @@ import adminRouter from "../routers/adminRoutes.js";
 import userRouter from "../routers/userRouters.js";
 import eventManagerRequestRouter from "../routers/eventManagerRequestRoutes.js";
 import paymentRouter from "../routers/paymentRoutes.js";
+import { apiLimiter } from "../middlewares/rateLimiter.js";
 import uploadRouter from "../routers/uploadRoutes.js";
 import { stripeWebhook } from "../controllers/paymentController.js";
 // Load environment variables
@@ -44,8 +45,9 @@ app.use(
         return callback(null, true);
       }
 
-      const isVercelOrigin = /\.vercel\.app$/.test(origin);
-      const isLocalhost = origin.includes("localhost") || origin.includes("127.0.0.1");
+      // Only the previews of this project, not every website on Vercel
+      const isVercelOrigin = /^https:\/\/eventify-?x[a-z0-9-]*\.vercel\.app$/.test(origin);
+      const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
       const isExplicitlyAllowed = allowedOrigins.includes(origin);
 
       // Allow if explicitly configured, is a Vercel deployment preview, or localhost
@@ -54,7 +56,7 @@ app.use(
       }
 
       console.warn(`CORS blocked for origin: ${origin}`);
-      return callback(new Error(`Not allowed by CORS: ${origin}`));
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -65,7 +67,8 @@ app.use(
 // Stripe webhook must use raw body AND be registered before express.json()
 app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 
-app.use(express.json());
+app.use("/api", apiLimiter);
+app.use(express.json({ limit: "100kb" }));
 
 // Auth routes
 app.use("/api/auth", authRouter);
@@ -76,8 +79,11 @@ app.get("/", (req, res) => {
 
 // Health check endpoint for Render.com monitoring
 app.get("/health", (req, res) => {
+  // Always 200, so that the host does not restart us in a circle when only the database is away
+  const database = mongoose.connection.readyState === 1 ? "up" : "down";
   res.status(200).json({
-    status: "healthy",
+    status: database === "up" ? "healthy" : "degraded",
+    database,
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || "development",
     version: "1.0.0"
@@ -94,14 +100,14 @@ app.use("/api/manager-requests", eventManagerRequestRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/uploads", uploadRouter);
 
+app.use("/api", (req, res) => res.status(404).json({ success: false, message: "There is nothing at this address" }));
+
 // 🚨 Global Error Handler
 app.use((err, req, res, next) => {
-  console.error("❌ Server Error:", err);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || "Internal Server Error",
-    stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
-  });
+  const status = err.status || 500;
+  if (status >= 500) console.error("❌ Server Error:", err);
+  // Details of our own mistakes stay in the log
+  res.status(status).json({ success: false, message: status < 500 ? err.message : "Server error" });
 });
 
 export default app;

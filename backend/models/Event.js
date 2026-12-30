@@ -153,6 +153,19 @@ const eventSchema = new mongoose.Schema(
       min: [0, "Total revenue cannot be negative"]
     },
     
+    // How many orders were started. Also keeps two orders for the last ticket apart.
+    checkouts: {
+      type: Number,
+      default: 0,
+      select: false
+    },
+    
+    cancelReason: {
+      type: String,
+      trim: true,
+      maxlength: [300, "The reason must not exceed 300 characters"]
+    },
+    
     // How many people keep this event for later
     saves: {
       type: Number,
@@ -194,7 +207,7 @@ const eventSchema = new mongoose.Schema(
 );
 
 // Create slug from title before saving
-eventSchema.pre('save', function(next) {
+eventSchema.pre('save', function () {
   if (this.isModified('title') && !this.slug) {
     this.slug = this.title
       .toLowerCase()
@@ -204,19 +217,14 @@ eventSchema.pre('save', function(next) {
       + '-' + Date.now();
   }
   
-  // Validate end time is after start time
-  if (this.startTime && this.endTime) {
-    const [startHour, startMin] = this.startTime.split(':').map(Number);
-    const [endHour, endMin] = this.endTime.split(':').map(Number);
-    const startMinutes = startHour * 60 + startMin;
-    const endMinutes = endHour * 60 + endMin;
-    
-    if (endMinutes <= startMinutes) {
-      return next(new Error('End time must be after start time'));
-    }
+  // An event may go past midnight, but then it needs the next day as its last day
+  const minutes = (t) => t.split(":").reduce((h, m) => h * 60 + Number(m), 0);
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  if (this.startTime && this.endTime && this.startDate && this.endDate) {
+    if (day(this.endDate) < day(this.startDate)) throw new Error("End time must be after start time: the last day is before the first day");
+    if (day(this.endDate) === day(this.startDate) && minutes(this.endTime) <= minutes(this.startTime)) throw new Error("End time must be after start time");
   }
   
-  next();
 });
 
 // Indexes for better query performance

@@ -52,7 +52,7 @@ export const updateProfile = async (profileData: UpdateProfileData): Promise<{ s
   return data;
 };
 
-export const changePassword = async (passwordData: ChangePasswordData): Promise<{ success: boolean; message: string }> => {
+export const changePassword = async (passwordData: ChangePasswordData): Promise<{ success: boolean; message: string; accessToken?: string; refreshToken?: string }> => {
   const { data } = await API.patch("/users/me/change-password", passwordData);
   return data;
 };

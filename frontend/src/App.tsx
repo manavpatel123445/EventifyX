@@ -19,6 +19,7 @@ const office = () => import("./office/Host");
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Done = lazy(() => import("./pages/Done"));
 const MyTickets = lazy(() => import("./pages/MyTickets"));
+const Door = lazy(() => import("./office/Door"));
 const Payments = lazy(() => import("./office/Payments"));
 const [Login, Register, Forgot, Reset, Profile] = ["Login", "Register", "Forgot", "Reset", "Profile"].map((n) => page(account, n as "Login"));
 const [CreateEvent, MyRequests, BecomeHost] = ["CreateEvent", "MyRequests", "BecomeHost"].map((n) => page(host, n as "CreateEvent"));
@@ -41,7 +42,7 @@ export default function App() {
               <Route path="checkout" element={<Checkout />} />
               <Route path="checkout-success" element={<Done />} />
               <Route path="checkout-cancel" element={<Stopped />} />
-              <Route path="my-tickets" element={<Guard><MyTickets /></Guard>} />
+              <Route path="my-tickets" element={<MyTickets />} />
               <Route path="login" element={<Login />} />
               <Route path="register" element={<Register />} />
               <Route path="forgot-password" element={<Forgot />} />
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="manager" element={<Guard only={["event_manager", "admin"]}><HostOffice /></Guard>}>
                 <Route index element={<HostHome />} />
                 <Route path="eventlist" element={<HostEvents />} />
+                <Route path="door/:id" element={<Door />} />
                 <Route path="sale-revenue" element={<HostSales />} />
                 <Route path="payments" element={<Payments />} />
                 <Route path="profile" element={<Navigate to="/profile" replace />} />

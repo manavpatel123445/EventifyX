@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from "react";
 import QRCode from "qrcode";
 import { titleSize, type TicketFace } from "./print";
+import { sizesOf } from "../ui/Photo";
 import { dayKey, eventPath, isSoldOut, lowestPrice, photoOf, rupees, shortDate, weekday, type Event } from "../lib/events";
 
 /** The words that a ticket for this event shows. */
@@ -43,7 +44,7 @@ export function Ticket({ face, off }: { face: TicketFace; off?: boolean }) {
     <div className="tk-box">
       <div className={`tk tk-${face.tone} ${off ? "tk-off" : ""}`}>
         <div className="tk-main">
-          {face.photo && <img src={face.photo} alt="" loading="lazy" />}
+          {face.photo && <img src={face.photo} srcSet={sizesOf(face.photo)} sizes="(min-width: 768px) 480px, 62vw" alt="" loading="lazy" />}
           <h3 className="tk-title" style={{ "--fit": titleSize(face.title) } as CSSProperties}>{face.title}</h3>
           <div className="tk-row">
             <span>{face.day}<b>{face.date}</b></span>

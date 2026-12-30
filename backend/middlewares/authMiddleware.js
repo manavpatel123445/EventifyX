@@ -32,6 +32,13 @@ export const protect = async (req, res, next) => {
         });
       }
 
+      if (user.isOldToken(decoded.iat)) {
+        return res.status(401).json({
+          success: false,
+          message: "Your password was changed. Please log in again."
+        });
+      }
+
       // Check if user is blocked
       if (user.status === "blocked") {
         return res.status(401).json({
@@ -95,7 +102,7 @@ export const optionalAuth = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.id).select("-password");
         
-        if (user && user.status === "active") {
+        if (user && user.status === "active" && !user.isOldToken(decoded.iat)) {
           req.user = user;
         }
       } catch (error) {

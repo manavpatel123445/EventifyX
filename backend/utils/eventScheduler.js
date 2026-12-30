@@ -1,6 +1,9 @@
 import Event from "../models/Event.js";
 import cron from 'node-cron';
-import { cleanupExpiredReservations } from "../controllers/paymentController.js";
+import Payment from "../models/payment.js";
+import { cleanupExpiredReservations, clearEvents, retryRefunds } from "../services/booking.js";
+import { reminderLetter } from "./letters.js";
+import { canSendMail, trySend } from "./mail.js";
 
 // Event times are local times. The server clock is mostly UTC, so we turn "now" into the time of the events.
 const TIME_ZONE = process.env.EVENT_TIME_ZONE || "Asia/Kolkata";
@@ -25,16 +28,33 @@ export const statusAt = (event, now = new Date()) => {
 export const updateEventStatuses = async () => {
   try {
     const events = await Event.find({ status: { $in: ["upcoming", "ongoing"] }, isDeleted: false }).select("title status startDate endDate startTime endTime");
+    let changed = false;
     for (const event of events) {
       const status = statusAt(event);
       if (status !== event.status) {
         await Event.updateOne({ _id: event._id, status: event.status }, { $set: { status } });
         console.log(`Event "${event.title}" is ${status} now`);
+        changed = true;
       }
     }
+    if (changed) await clearEvents();
   } catch (error) {
     console.error("Error updating event statuses:", error);
   }
+};
+
+/** One email on the day before the event. Late buyers just got their tickets, so they do not need it. */
+export const sendReminders = async (now = new Date()) => {
+  if (!canSendMail()) return 0;
+  const tomorrow = localNow(new Date(now.getTime() + 864e5)).slice(0, 10);
+  const events = await Event.find({ status: "upcoming", isDeleted: false, startDate: { $gte: new Date(`${tomorrow}T00:00:00Z`), $lt: new Date(new Date(`${tomorrow}T00:00:00Z`).getTime() + 864e5) } });
+  let sent = 0;
+  for (const event of events) {
+    const filter = { event: event._id, status: "succeeded", remindedAt: null, completedAt: { $lt: new Date(now.getTime() - 864e5) } };
+    // Mark it first: two servers must not write to the same buyer
+    for (let p; (p = await Payment.findOneAndUpdate(filter, { $set: { remindedAt: now } })); ) if (await trySend(reminderLetter(p, event))) sent++;
+  }
+  return sent;
 };
 
 // Function to auto soft delete old completed events (30 days after completion)
@@ -67,11 +87,16 @@ export const autoSoftDeleteOldCompletedEvents = async () => {
 
 // Start scheduled jobs
 export const startEventScheduler = () => {
-  // Run every 30 minutes to update event statuses
-  cron.schedule('*/30 * * * *', () => {
+  const safely = (name, work) => work().catch((error) => console.error(`${name}:`, error.message));
+
+  cron.schedule('*/10 * * * *', () => {
     updateEventStatuses();
-    cleanupExpiredReservations().catch(() => {});
+    safely("Old orders", cleanupExpiredReservations);
+    safely("Refunds", retryRefunds);
   });
+
+  // Every hour in the daytime, so that a sleeping server does not miss it
+  cron.schedule('0 9-20 * * *', () => safely("Reminders", sendReminders), { timezone: TIME_ZONE });
   
   // Run daily at 2 AM to clean up old completed events
   cron.schedule('0 2 * * *', () => {
